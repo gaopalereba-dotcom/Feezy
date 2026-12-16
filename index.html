@@ -3,4286 +3,806 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#37576e" />
-  <meta name="mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="Serene" />
-  <link id="pwaManifestLink" rel="manifest" />
-  <link id="appleTouchIconLink" rel="apple-touch-icon" />
   <title>Serene — Liquid Glass Music Player</title>
-  <script src="https://cdn.tailwindcss.com"></script>
   <style>
-    /* Theme & Liquid-Glass Design Tokens */
     :root {
-      --bg-top: #37576e;
-      --bg-mid: #537892;
-      --bg-bot: #9bb8cb;
-      --glass-bg: rgba(255, 255, 255, 0.14);
-      --glass-bg-hover: rgba(255, 255, 255, 0.24);
-      --glass-border: rgba(255, 255, 255, 0.36);
-      --glass-border-subtle: rgba(255, 255, 255, 0.18);
+      --bg-gradient: linear-gradient(135deg, #0b192c 0%, #16325b 45%, #227b94 100%);
+      --glass-bg: rgba(255, 255, 255, 0.12);
+      --glass-border: rgba(255, 255, 255, 0.28);
+      --glass-highlight: rgba(255, 255, 255, 0.45);
       --text-main: #ffffff;
-      --text-sub: rgba(255, 255, 255, 0.78);
-      --accent-glow: #b8f1ff;
-      --neon-cyan: #5ef2ff;
-      --neon-pink: #ff6be0;
-      --white-glow-scale: 0.95;
-      --controls-light-scale: 0.95;
+      --text-muted: rgba(255, 255, 255, 0.72);
+      --accent: #78d6f5;
+      --accent-glow: rgba(120, 214, 245, 0.5);
     }
 
-    /* Global Reset & Base Typography */
     * {
       box-sizing: border-box;
       margin: 0;
       padding: 0;
-      font-family: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
-      -webkit-tap-highlight-color: transparent;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
     }
 
-    html, body {
-      width: 100%;
-      height: 100dvh;
-      max-height: 100dvh;
-      overflow: hidden;
-      background: linear-gradient(180deg, var(--bg-top) 0%, var(--bg-mid) 52%, var(--bg-bot) 100%);
+    body {
+      min-height: 100vh;
+      background: var(--bg-gradient);
       color: var(--text-main);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+      overflow-x: hidden;
     }
 
-    /* Live Animated Background Canvas */
-    #liveBgCanvas {
+    .orb {
       position: fixed;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      pointer-events: none;
+      border-radius: 50%;
+      filter: blur(70px);
       z-index: 0;
-    }
-
-    /* Live Rotating White Edge Line-Streak & Liquid Bubbles Overlay Canvas */
-    #edgeStreakCanvas {
-      position: fixed;
-      inset: 0;
-      width: 100%;
-      height: 100%;
       pointer-events: none;
-      z-index: 30;
     }
+    .orb-1 { width: 320px; height: 320px; background: rgba(120, 214, 245, 0.35); top: -60px; left: -60px; }
+    .orb-2 { width: 280px; height: 280px; background: rgba(255, 255, 255, 0.2); bottom: -40px; right: -40px; }
 
-    /* Full-Screen Edge-to-Edge App Shell with Responsive Desktop Containment */
     .app-shell {
       position: relative;
-      width: 100%;
-      height: 100dvh;
-      max-height: 100dvh;
-      max-width: 680px;
-      margin: 0 auto;
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-      padding: max(10px, env(safe-area-inset-top)) clamp(12px, 3.5vw, 22px) max(10px, env(safe-area-inset-bottom));
-    }
-
-    /* Ambient Glow Behind the Liquid Orb */
-    .ambient-glow {
-      position: fixed;
-      width: min(72vw, 380px);
-      height: min(72vw, 380px);
-      top: 24%;
-      left: 50%;
-      transform: translateX(-50%);
-      border-radius: 9999px;
-      background: radial-gradient(circle, rgba(186, 238, 255, 0.28) 0%, rgba(255, 255, 255, 0) 72%);
-      pointer-events: none;
-      z-index: 0;
-    }
-
-    .content-layer {
-      position: relative;
       z-index: 1;
-      flex: 1 1 auto;
+      width: 100%;
+      max-width: 420px;
+      background: var(--glass-bg);
+      backdrop-filter: blur(28px) saturate(180%);
+      -webkit-backdrop-filter: blur(28px) saturate(180%);
+      border-radius: 36px;
+      border: 1px solid var(--glass-border);
+      box-shadow:
+        0 25px 50px -12px rgba(0, 0, 0, 0.45),
+        inset 0 1px 1px var(--glass-highlight);
+      padding: 24px;
       display: flex;
       flex-direction: column;
-      min-height: 0;
+      gap: 18px;
       overflow: hidden;
     }
 
-    /* Circular Glass Icon Buttons */
-    .icon-btn {
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      letter-spacing: 2px;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .badge {
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 10px;
+      letter-spacing: 1px;
+      color: #fff;
+    }
+
+    .art-card {
+      position: relative;
+      height: 165px;
+      border-radius: 26px;
+      background: linear-gradient(145deg, rgba(255,255,255,0.22), rgba(120,214,245,0.08));
+      border: 1px solid rgba(255,255,255,0.3);
+      box-shadow: inset 0 2px 10px rgba(255,255,255,0.25);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      padding: 16px;
+    }
+
+    .art-timer {
+      font-size: 32px;
+      font-weight: 300;
+      letter-spacing: 2px;
+      text-shadow: 0 0 18px var(--accent-glow);
+    }
+
+    .art-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 6px;
+    }
+
+    .track-meta h1 {
+      font-size: 21px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .track-meta p {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-top: 3px;
+    }
+
+    .waveform-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .waveform {
+      height: 44px;
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      cursor: pointer;
+    }
+
+    .wave-bar {
+      flex: 1;
+      background: rgba(255, 255, 255, 0.28);
+      border-radius: 4px;
+      transition: background 0.15s, height 0.2s;
+    }
+
+    .wave-bar.active {
+      background: var(--accent);
+      box-shadow: 0 0 8px var(--accent-glow);
+    }
+
+    .time-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .controls {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 22px;
+    }
+
+    .btn-glass {
+      background: rgba(255, 255, 255, 0.15);
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      color: #fff;
+      border-radius: 50%;
       width: 44px;
       height: 44px;
-      border-radius: 9999px;
-      background: linear-gradient(145deg, rgba(94, 242, 255, 0.16), rgba(255, 107, 224, 0.08));
-      border: 1px solid rgba(184, 241, 255, 0.78);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      color: #ffffff;
-      cursor: pointer;
-      transition: transform 0.2s ease, background 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
-      box-shadow:
-        0 0 12px rgba(94, 242, 255, 0.45),
-        0 0 22px rgba(255, 107, 224, 0.22),
-        inset 0 1px 1.5px rgba(255, 255, 255, calc(0.75 * var(--white-glow-scale)));
-      flex-shrink: 0;
-    }
-
-    .icon-btn:hover,
-    .icon-btn:active {
-      background: linear-gradient(145deg, rgba(94, 242, 255, 0.28), rgba(255, 107, 224, 0.15));
-      border-color: #ffffff;
-      transform: scale(1.05);
-      box-shadow:
-        0 0 16px rgba(94, 242, 255, 0.82),
-        0 0 28px rgba(255, 107, 224, 0.42),
-        inset 0 1px 2px rgba(255, 255, 255, calc(0.92 * var(--white-glow-scale)));
-    }
-
-    .icon-btn.live-paused {
-      background: linear-gradient(145deg, rgba(255, 107, 224, 0.28), rgba(94, 242, 255, 0.14));
-      border-color: rgba(255, 185, 240, 0.95);
-      box-shadow:
-        0 0 14px rgba(255, 107, 224, 0.62),
-        inset 0 1px 2px rgba(255, 255, 255, calc(0.85 * var(--white-glow-scale)));
-    }
-
-    /* Serene Crescent Brand Mark */
-    .brand {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 5px;
-      font-family: Georgia, "Times New Roman", "Playfair Display", serif;
-      font-size: 15px;
-      font-weight: 800;
-      letter-spacing: 2px;
-      line-height: 1;
-      text-align: center;
-    }
-
-    .brand-logo {
-      width: 26px;
-      height: 26px;
-      border-radius: 9999px;
-      background: linear-gradient(145deg, rgba(255, 255, 255, 0.36), rgba(255, 255, 255, 0.1) 60%, rgba(184, 241, 255, 0.24) 100%);
-      border: 1px solid rgba(255, 255, 255, 0.65);
-      box-shadow:
-        0 4px 12px rgba(24, 52, 74, 0.22),
-        0 0 12px rgba(255, 255, 255, calc(0.25 * var(--white-glow-scale))),
-        inset 0 1.5px 2px rgba(255, 255, 255, calc(0.85 * var(--white-glow-scale))),
-        inset 0 -2px 4px rgba(184, 241, 255, 0.32);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      position: relative;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      overflow: hidden;
-    }
-
-    .brand-logo::before {
-      content: "";
-      position: absolute;
-      top: 1px;
-      left: 3px;
-      right: 3px;
-      height: 9px;
-      border-radius: 9999px;
-      background: linear-gradient(180deg, rgba(255, 255, 255, calc(0.78 * var(--white-glow-scale))) 0%, rgba(255, 255, 255, 0) 100%);
-      pointer-events: none;
-    }
-
-    .brand-note-icon {
-      position: relative;
-      z-index: 1;
-      color: #ffffff;
-      filter: drop-shadow(0 1px 3px rgba(255, 255, 255, calc(0.65 * var(--white-glow-scale))));
-    }
-
-    /* Tab Views */
-    .views-container {
-      flex: 1 1 auto;
-      display: flex;
-      flex-direction: column;
-      min-height: 0;
-      overflow-y: auto;
-      scrollbar-width: none;
-      padding: 12px 2px 8px;
-    }
-
-    .views-container::-webkit-scrollbar {
-      display: none;
-    }
-
-    .tab-view {
-      display: none;
-      flex-direction: column;
-      justify-content: space-between;
-      flex: 1 0 auto;
-      min-height: 100%;
-      gap: 8px;
-      animation: fadeSlide 0.28s ease;
-    }
-
-    .tab-view.active {
-      display: flex;
-    }
-
-    @keyframes fadeSlide {
-      from {
-        opacity: 0;
-        transform: translateY(6px);
-      }
-      to {
-        opacity: 1;
-        transform: translateY(0);
-      }
-    }
-
-    /* Morphing Liquid-Glass Orb */
-    .hero-wrapper {
-      position: relative;
-      width: clamp(148px, 34vw, 212px);
-      height: clamp(148px, 34vw, 212px);
-      margin: 2px auto 6px;
       display: flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      flex-shrink: 0;
+      transition: transform 0.15s, background 0.2s;
     }
 
-    .liquid-shell {
-      position: absolute;
-      inset: 0;
-      border-radius: 46% 54% 49% 51% / 52% 45% 55% 48%;
-      background: radial-gradient(circle at 30% 25%, rgba(255, 255, 255, 0.42), rgba(255, 255, 255, 0.08) 55%, rgba(190, 238, 255, 0.26) 100%);
-      border: 1.5px solid rgba(255, 255, 255, 0.55);
-      box-shadow:
-        0 18px 38px rgba(24, 52, 74, 0.22),
-        inset 0 6px 16px rgba(255, 255, 255, calc(0.55 * var(--white-glow-scale))),
-        inset 0 -8px 18px rgba(173, 232, 255, 0.35);
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
-      animation: morphLiquid 9s ease-in-out infinite alternate;
-    }
-
-    .liquid-shell.paused {
-      animation-play-state: paused;
-    }
-
-    .liquid-shell-inner {
-      position: absolute;
-      inset: 14px;
-      border-radius: 51% 49% 46% 54% / 48% 53% 47% 52%;
-      background: linear-gradient(155deg, rgba(255, 255, 255, calc(0.18 * var(--white-glow-scale))), rgba(255, 255, 255, calc(0.04 * var(--white-glow-scale))));
-      border: 1px solid rgba(255, 255, 255, 0.3);
-      box-shadow: inset 0 2px 10px rgba(255, 255, 255, calc(0.3 * var(--white-glow-scale)));
-      animation: morphLiquid 11s ease-in-out infinite alternate-reverse;
-    }
-
-    @keyframes morphLiquid {
-      0% { border-radius: 46% 54% 49% 51% / 52% 45% 55% 48%; transform: rotate(0deg) scale(1); }
-      50% { border-radius: 53% 47% 54% 46% / 46% 54% 46% 54%; transform: rotate(3deg) scale(1.015); }
-      100% { border-radius: 48% 52% 45% 55% / 54% 47% 53% 46%; transform: rotate(-2deg) scale(0.995); }
-    }
-
-    .progress-svg {
-      position: relative;
-      z-index: 2;
-      width: 80%;
-      height: 80%;
-      transform: rotate(-90deg);
-      filter: drop-shadow(0 0 calc(8px * var(--white-glow-scale)) rgba(196, 244, 255, calc(0.55 * var(--white-glow-scale))));
-    }
-
-    .hero-content {
-      position: absolute;
-      z-index: 3;
-      text-align: center;
-      pointer-events: none;
-      padding: 0 12px;
-    }
-
-    .hero-bass-ring {
-      position: absolute;
-      width: 66%;
-      height: 66%;
-      border-radius: 9999px;
-      z-index: 2;
-      pointer-events: none;
-      border: 1.5px dashed rgba(217, 248, 255, 0.72);
-      box-shadow:
-        0 0 16px rgba(110, 244, 255, 0.35),
-        inset 0 0 10px rgba(255, 255, 255, 0.25);
-      transform: rotate(0deg) scale(1);
-      transition: border-color 0.08s ease, box-shadow 0.08s ease;
-      will-change: transform, box-shadow, border-color;
-    }
-
-    /* Glass Cards & Waveform */
-    .glass-surface {
-      background: var(--glass-bg);
-      border: 1px solid var(--glass-border-subtle);
-      border-radius: 22px;
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
-      box-shadow:
-        0 10px 24px rgba(24, 52, 74, 0.12),
-        inset 0 1px 1px rgba(255, 255, 255, calc(0.42 * var(--white-glow-scale)));
-    }
-
-    /* Live Animated Water Border for Import Audio & Equalizer Cards */
-    .water-border-card {
-      position: relative;
-      isolation: isolate;
-      overflow: hidden;
-      border: 1.5px solid rgba(184, 241, 255, 0.55);
-      box-shadow:
-        0 10px 24px rgba(18, 46, 68, 0.18),
-        0 0 14px rgba(94, 242, 255, 0.22),
-        inset 0 1px 1px rgba(255, 255, 255, calc(0.55 * var(--white-glow-scale)));
-      --water-angle: 0deg;
-      --water-shift: 0px;
-    }
-
-    .water-border-card::before {
-      content: "";
-      position: absolute;
-      inset: -2px;
-      border-radius: inherit;
-      padding: 2px;
-      background: conic-gradient(
-        from var(--water-angle),
-        rgba(255, 255, 255, calc(0.92 * var(--white-glow-scale))) 0deg,
-        rgba(94, 242, 255, 0.88) 75deg,
-        rgba(255, 255, 255, calc(0.28 * var(--white-glow-scale))) 145deg,
-        rgba(255, 107, 224, 0.65) 215deg,
-        rgba(184, 241, 255, 0.95) 290deg,
-        rgba(255, 255, 255, calc(0.92 * var(--white-glow-scale))) 360deg
-      );
-      -webkit-mask:
-        linear-gradient(#fff 0 0) content-box,
-        linear-gradient(#fff 0 0);
-      -webkit-mask-composite: xor;
-      mask-composite: exclude;
-      pointer-events: none;
-      z-index: 2;
-      filter: drop-shadow(0 0 6px rgba(94, 242, 255, 0.45));
-    }
-
-    .water-border-card::after {
-      content: "";
-      position: absolute;
-      inset: 0;
-      border-radius: inherit;
-      background:
-        radial-gradient(circle at calc(20% + var(--water-shift) * 0.25) 12%, rgba(184, 241, 255, 0.24), transparent 48%),
-        radial-gradient(circle at calc(82% - var(--water-shift) * 0.25) 88%, rgba(94, 242, 255, 0.18), transparent 52%);
-      pointer-events: none;
-      z-index: 0;
-    }
-
-    .water-border-card > * {
-      position: relative;
-      z-index: 1;
-    }
-
-    /* Cyberpunk Glass Framing for Waveform Stage */
-    .cyber-waveform-card {
-      position: relative;
-      overflow: hidden;
-      background: linear-gradient(155deg, rgba(16, 36, 54, 0.42), rgba(255, 255, 255, 0.12) 55%, rgba(28, 52, 72, 0.38));
-      border: 1px solid rgba(184, 241, 255, 0.34);
-      box-shadow:
-        0 12px 28px rgba(12, 26, 39, 0.24),
-        0 0 18px rgba(0, 240, 255, 0.12),
-        inset 0 1px 1px rgba(255, 255, 255, 0.55),
-        inset 0 -1px 1px rgba(255, 79, 216, 0.22);
-    }
-
-    .cyber-waveform-card::before {
-      content: "";
-      position: absolute;
-      inset: 0;
-      pointer-events: none;
-      background-image:
-        repeating-linear-gradient(
-          to bottom,
-          rgba(255, 255, 255, 0.045) 0px,
-          rgba(255, 255, 255, 0.045) 1px,
-          transparent 1px,
-          transparent 4px
-        ),
-        linear-gradient(
-          90deg,
-          rgba(0, 240, 255, 0.14) 0%,
-          rgba(255, 255, 255, 0.05) 50%,
-          rgba(255, 79, 216, 0.14) 100%
-        );
-      opacity: 0.75;
-      z-index: 1;
-    }
-
-    .cyber-waveform-card::after {
-      content: "";
-      position: absolute;
-      top: 0;
-      left: 10%;
-      right: 10%;
-      height: 1.5px;
-      background: linear-gradient(
-        90deg,
-        transparent 0%,
-        rgba(0, 240, 255, 0.75) 28%,
-        rgba(255, 255, 255, 0.95) 50%,
-        rgba(255, 79, 216, 0.75) 72%,
-        transparent 100%
-      );
-      pointer-events: none;
-      z-index: 3;
-    }
-
-    .waveform-stage {
-      position: relative;
-      z-index: 2;
-      display: flex;
-      flex-direction: column;
-      user-select: none;
-    }
-
-    .waveform-bars {
-      height: 46px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 3px;
-      cursor: pointer;
-      touch-action: none;
-      position: relative;
-      z-index: 2;
-    }
-
-    /* Pure White Primary Waveform Bars */
-    .wf-bar {
-      flex: 1;
-      height: 22%;
-      min-height: 5px;
-      border-radius: 9999px;
-      background: #ffffff;
-      opacity: 0.56;
-      box-shadow: 0 0 calc(8px * var(--white-glow-scale)) rgba(255, 255, 255, calc(0.35 * var(--white-glow-scale)));
-      transition: height 0.08s ease, opacity 0.15s ease, box-shadow 0.15s ease;
-    }
-
-    .wf-bar.played {
-      background: #ffffff;
-      opacity: 1;
-      box-shadow:
-        0 0 calc(10px * var(--white-glow-scale)) rgba(255, 255, 255, var(--white-glow-scale)),
-        0 0 calc(18px * var(--white-glow-scale)) rgba(255, 255, 255, calc(0.72 * var(--white-glow-scale)));
-    }
-
-    /* Mirrored Cyberpunk Liquid-Glass Reflection Below Waveform */
-    .waveform-reflection {
-      height: 28px;
-      display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-      gap: 3px;
-      margin-top: 2px;
-      transform: scaleY(-1);
-      pointer-events: none;
-      position: relative;
-      -webkit-mask-image: linear-gradient(to bottom, rgba(255, 255, 255, 0.52) 0%, rgba(255, 255, 255, 0.14) 55%, rgba(255, 255, 255, 0) 100%);
-      mask-image: linear-gradient(to bottom, rgba(255, 255, 255, 0.52) 0%, rgba(255, 255, 255, 0.14) 55%, rgba(255, 255, 255, 0) 100%);
-      filter: blur(0.55px);
-    }
-
-    .wf-ref-bar {
-      flex: 1;
-      height: 22%;
-      min-height: 5px;
-      border-radius: 9999px;
-      background: linear-gradient(180deg, #ffffff 0%, rgba(125, 245, 255, 0.65) 100%);
-      opacity: 0.34;
-      transition: height 0.08s ease, opacity 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
-    }
-
-    .wf-ref-bar.played {
-      background: linear-gradient(180deg, #ffffff 0%, #5ef2ff 55%, #ff6be0 100%);
-      opacity: 0.76;
-      box-shadow:
-        0 0 10px rgba(94, 242, 255, 0.45),
-        0 0 14px rgba(255, 107, 224, 0.28);
-    }
-
-    /* Transport Controls */
-    .transport-row {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      width: 100%;
-      padding: 0;
-      margin-bottom: 2px;
-      gap: clamp(2px, 1.4vw, 10px);
-      position: relative;
-      isolation: isolate;
-      --smoke-x: 0px;
-      --smoke-y: 0px;
-      --smoke-drift: 0deg;
-    }
-
-    @keyframes controlSmokeDrift {
-      0% {
-        transform: translate3d(-12px, -3px, 0) scale(1);
-      }
-      50% {
-        transform: translate3d(12px, 4px, 0) scale(1.06);
-      }
-      100% {
-        transform: translate3d(-12px, -3px, 0) scale(1);
-      }
-    }
-
-    .transport-row::before {
-      content: "";
-      position: absolute;
-      inset: -14px -10px;
-      border-radius: 38px;
-      background:
-        radial-gradient(ellipse 46% 68% at calc(20% + var(--smoke-x)) calc(52% + var(--smoke-y)), rgba(94, 242, 255, 0.34), rgba(94, 242, 255, 0.08) 58%, transparent 78%),
-        radial-gradient(ellipse 52% 76% at calc(50% - var(--smoke-x) * 0.6) calc(56% - var(--smoke-y) * 0.5), rgba(217, 248, 255, 0.28), rgba(94, 242, 255, 0.16) 46%, rgba(255, 107, 224, 0.12) 70%, transparent 86%),
-        radial-gradient(ellipse 46% 68% at calc(80% + var(--smoke-x)) calc(48% - var(--smoke-y)), rgba(255, 107, 224, 0.3), rgba(255, 107, 224, 0.08) 58%, transparent 78%);
-      filter: blur(18px);
-      animation: controlSmokeDrift 7.5s ease-in-out infinite;
-      pointer-events: none;
-      z-index: -1;
-    }
-
-    .ctrl-btn {
-      width: clamp(38px, 9.5vw, 44px);
-      height: clamp(38px, 9.5vw, 44px);
-      border-radius: 9999px;
-      background: linear-gradient(145deg, rgba(94, 242, 255, 0.15), rgba(255, 107, 224, 0.08));
-      border: 1px solid rgba(184, 241, 255, 0.72);
-      color: #ffffff;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      transition: transform 0.2s ease, background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
-      backdrop-filter: blur(14px);
-      box-shadow:
-        calc(var(--smoke-x) * 0.65) calc(12px + var(--smoke-y) * 0.55) 26px -3px rgba(94, 242, 255, calc(0.42 * var(--controls-light-scale))),
-        calc(var(--smoke-x) * -0.55) calc(16px - var(--smoke-y) * 0.55) 30px -4px rgba(255, 107, 224, calc(0.34 * var(--controls-light-scale))),
-        0 0 14px rgba(94, 242, 255, calc(0.48 * var(--controls-light-scale))),
-        0 0 22px rgba(255, 107, 224, calc(0.24 * var(--controls-light-scale))),
-        inset 0 1px 1.5px rgba(255, 255, 255, calc(0.72 * var(--white-glow-scale) * var(--controls-light-scale)));
-      flex-shrink: 0;
-      position: relative;
-      margin: 0;
-    }
-
-    .ctrl-btn:hover,
-    .ctrl-btn:active {
-      background: linear-gradient(145deg, rgba(94, 242, 255, 0.28), rgba(255, 107, 224, 0.15));
-      border-color: #ffffff;
+    .btn-glass:hover {
+      background: rgba(255, 255, 255, 0.28);
       transform: scale(1.06);
-      box-shadow:
-        calc(var(--smoke-x) * 0.8) calc(14px + var(--smoke-y) * 0.65) 30px -2px rgba(94, 242, 255, calc(0.62 * var(--controls-light-scale))),
-        calc(var(--smoke-x) * -0.7) calc(18px - var(--smoke-y) * 0.65) 34px -3px rgba(255, 107, 224, calc(0.48 * var(--controls-light-scale))),
-        0 0 16px rgba(94, 242, 255, calc(0.82 * var(--controls-light-scale))),
-        0 0 28px rgba(255, 107, 224, calc(0.42 * var(--controls-light-scale))),
-        inset 0 1px 2px rgba(255, 255, 255, calc(0.9 * var(--white-glow-scale) * var(--controls-light-scale)));
     }
 
-    .ctrl-btn:hover,
-    .ctrl-btn:active {
-      background: linear-gradient(145deg, rgba(94, 242, 255, 0.28), rgba(255, 107, 224, 0.15));
-      border-color: #ffffff;
-      transform: scale(1.06);
-      box-shadow:
-        calc(var(--smoke-x) * 0.8) calc(14px + var(--smoke-y) * 0.65) 30px -2px rgba(94, 242, 255, 0.62),
-        calc(var(--smoke-x) * -0.7) calc(18px - var(--smoke-y) * 0.65) 34px -3px rgba(255, 107, 224, 0.48),
-        0 0 16px rgba(94, 242, 255, 0.82),
-        0 0 28px rgba(255, 107, 224, 0.42),
-        inset 0 1px 2px rgba(255, 255, 255, calc(0.9 * var(--white-glow-scale)));
+    .btn-play {
+      width: 62px;
+      height: 62px;
+      background: linear-gradient(135deg, rgba(255,255,255,0.45), rgba(120,214,245,0.35));
+      box-shadow: 0 8px 24px rgba(120, 214, 245, 0.35);
+      font-size: 20px;
     }
 
-    .ctrl-btn.kick-hit {
-      border-color: rgba(184, 241, 255, 0.95);
-      box-shadow:
-        calc(var(--smoke-x) * 0.7) calc(13px + var(--smoke-y) * 0.6) calc(26px + var(--kick-energy, 0) * 18px) -2px rgba(94, 242, 255, calc(0.48 + var(--kick-energy, 0) * 0.42)),
-        calc(var(--smoke-x) * -0.6) calc(17px - var(--smoke-y) * 0.6) calc(30px + var(--kick-energy, 0) * 20px) -3px rgba(255, 107, 224, calc(0.36 + var(--kick-energy, 0) * 0.42)),
-        0 0 calc(12px + var(--kick-energy, 0) * 20px) rgba(94, 242, 255, calc(0.45 + var(--kick-energy, 0) * 0.55)),
-        0 0 calc(20px + var(--kick-energy, 0) * 24px) rgba(255, 107, 224, calc(0.26 + var(--kick-energy, 0) * 0.4)),
-        inset 0 1px 2px rgba(255, 255, 255, calc(0.85 * var(--white-glow-scale)));
-      transition: transform 0.04s ease-out, box-shadow 0.05s ease-out, border-color 0.05s ease-out, background 0.15s ease;
-    }
-
-    .ctrl-btn.active-mode {
-      border-color: #ffffff;
-      color: #d9f8ff;
-      background: rgba(94, 242, 255, 0.28);
-      box-shadow:
-        calc(var(--smoke-x) * 0.7) calc(14px + var(--smoke-y) * 0.6) 28px -2px rgba(94, 242, 255, 0.58),
-        calc(var(--smoke-x) * -0.6) calc(18px - var(--smoke-y) * 0.6) 32px -3px rgba(255, 107, 224, 0.44),
-        0 0 16px rgba(94, 242, 255, 0.88),
-        0 0 28px rgba(255, 107, 224, 0.45),
-        inset 0 1px 2px rgba(255, 255, 255, calc(0.9 * var(--white-glow-scale)));
-    }
-
-    .repeat-one-badge {
-      position: absolute;
-      bottom: 5px;
-      right: 6px;
-      font-size: 9px;
-      font-weight: 700;
-      line-height: 1;
-      color: var(--accent-glow);
-    }
-
-    .play-main-btn {
-      width: clamp(54px, 13.5vw, 62px);
-      height: clamp(54px, 13.5vw, 62px);
-      border-radius: 9999px;
-      background: linear-gradient(145deg, rgba(94, 242, 255, 0.34), rgba(255, 255, 255, calc(0.22 * var(--white-glow-scale))) 55%, rgba(255, 107, 224, 0.18));
-      border: 1.5px solid rgba(217, 248, 255, 0.92);
-      box-shadow:
-        calc(var(--smoke-x) * 0.85) calc(15px + var(--smoke-y) * 0.7) 32px -3px rgba(94, 242, 255, calc(0.52 * var(--controls-light-scale))),
-        calc(var(--smoke-x) * -0.75) calc(21px - var(--smoke-y) * 0.7) 38px -4px rgba(255, 107, 224, calc(0.44 * var(--controls-light-scale))),
-        0 0 18px rgba(94, 242, 255, calc(0.65 * var(--controls-light-scale))),
-        0 0 32px rgba(255, 107, 224, calc(0.34 * var(--controls-light-scale))),
-        inset 0 2px 5px rgba(255, 255, 255, calc(0.85 * var(--white-glow-scale) * var(--controls-light-scale)));
-      color: #ffffff;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
-      flex-shrink: 0;
-      position: relative;
-      z-index: 2;
-      margin: 0;
-    }
-
-    .play-main-btn:hover,
-    .play-main-btn:active {
-      background: linear-gradient(145deg, rgba(94, 242, 255, 0.46), rgba(255, 255, 255, calc(0.28 * var(--white-glow-scale))) 55%, rgba(255, 107, 224, 0.25));
-      transform: scale(1.07);
-      border-color: #ffffff;
-      box-shadow:
-        calc(var(--smoke-x) * 0.95) calc(17px + var(--smoke-y) * 0.75) 36px -2px rgba(94, 242, 255, calc(0.72 * var(--controls-light-scale))),
-        calc(var(--smoke-x) * -0.85) calc(23px - var(--smoke-y) * 0.75) 42px -3px rgba(255, 107, 224, calc(0.58 * var(--controls-light-scale))),
-        0 0 24px rgba(94, 242, 255, calc(0.92 * var(--controls-light-scale))),
-        0 0 40px rgba(255, 107, 224, calc(0.52 * var(--controls-light-scale))),
-        inset 0 2px 6px rgba(255, 255, 255, calc(0.95 * var(--white-glow-scale) * var(--controls-light-scale)));
-    }
-
-    .play-main-btn:hover,
-    .play-main-btn:active {
-      background: linear-gradient(145deg, rgba(94, 242, 255, 0.46), rgba(255, 255, 255, calc(0.28 * var(--white-glow-scale))) 55%, rgba(255, 107, 224, 0.25));
-      transform: scale(1.07);
-      border-color: #ffffff;
-      box-shadow:
-        calc(var(--smoke-x) * 0.95) calc(17px + var(--smoke-y) * 0.75) 36px -2px rgba(94, 242, 255, 0.72),
-        calc(var(--smoke-x) * -0.85) calc(23px - var(--smoke-y) * 0.75) 42px -3px rgba(255, 107, 224, 0.58),
-        0 0 24px rgba(94, 242, 255, 0.92),
-        0 0 40px rgba(255, 107, 224, 0.52),
-        inset 0 2px 6px rgba(255, 255, 255, calc(0.95 * var(--white-glow-scale)));
-    }
-
-    .play-main-btn.kick-hit {
-      border-color: rgba(255, 255, 255, 0.98);
-      box-shadow:
-        calc(var(--smoke-x) * 0.85) calc(15px + var(--smoke-y) * 0.7) calc(32px + var(--kick-energy, 0) * 20px) -2px rgba(94, 242, 255, calc(0.56 + var(--kick-energy, 0) * 0.44)),
-        calc(var(--smoke-x) * -0.75) calc(21px - var(--smoke-y) * 0.7) calc(38px + var(--kick-energy, 0) * 24px) -3px rgba(255, 107, 224, calc(0.46 + var(--kick-energy, 0) * 0.44)),
-        0 0 calc(18px + var(--kick-energy, 0) * 22px) rgba(94, 242, 255, calc(0.55 + var(--kick-energy, 0) * 0.45)),
-        0 0 calc(30px + var(--kick-energy, 0) * 28px) rgba(255, 107, 224, calc(0.32 + var(--kick-energy, 0) * 0.48)),
-        inset 0 2px 6px rgba(255, 255, 255, calc(0.92 * var(--white-glow-scale)));
-      transition: transform 0.04s ease-out, box-shadow 0.05s ease-out, border-color 0.05s ease-out;
-    }
-
-    /* Universal Neon Glow & Tinted Clear Background for Action, Preset & Navigation Buttons */
-    button,
-    .preset-pill,
-    .nav-item {
-      transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease, background 0.2s ease;
-    }
-
-    #view-library button[type="button"],
-    #streamForm button[type="submit"],
-    #view-eq > div:first-child button[type="button"] {
-      background: linear-gradient(145deg, rgba(94, 242, 255, 0.22), rgba(255, 107, 224, 0.12));
-      border-color: rgba(184, 241, 255, 0.85);
-      box-shadow:
-        0 0 12px rgba(94, 242, 255, 0.48),
-        0 0 22px rgba(255, 107, 224, 0.22),
-        inset 0 1px 1px rgba(255, 255, 255, 0.72);
-    }
-
-    #view-library button[type="button"]:hover,
-    #streamForm button[type="submit"]:hover,
-    #view-eq > div:first-child button[type="button"]:hover {
-      background: linear-gradient(145deg, rgba(94, 242, 255, 0.34), rgba(255, 107, 224, 0.2));
-      border-color: #ffffff;
-      box-shadow:
-        0 0 16px rgba(94, 242, 255, 0.85),
-        0 0 28px rgba(255, 107, 224, 0.45),
-        inset 0 1px 2px rgba(255, 255, 255, 0.92);
-    }
-
-    .preset-pill {
-      background: linear-gradient(145deg, rgba(94, 242, 255, 0.14), rgba(255, 107, 224, 0.08));
-      box-shadow:
-        0 0 10px rgba(94, 242, 255, 0.3),
-        inset 0 1px 1px rgba(255, 255, 255, 0.55);
-    }
-
-    .preset-pill:hover,
-    .preset-pill.active {
-      background: linear-gradient(145deg, rgba(94, 242, 255, 0.28), rgba(255, 107, 224, 0.16)) !important;
-      border-color: rgba(217, 248, 255, 0.92) !important;
-      box-shadow:
-        0 0 15px rgba(94, 242, 255, 0.75),
-        0 0 26px rgba(255, 107, 224, 0.35),
-        inset 0 1px 2px rgba(255, 255, 255, 0.88);
-    }
-
-    .nav-item {
-      background: transparent;
-    }
-
-    .nav-item:hover {
-      background: linear-gradient(145deg, rgba(94, 242, 255, 0.16), rgba(255, 107, 224, 0.08));
-      box-shadow:
-        0 0 14px rgba(94, 242, 255, 0.45),
-        inset 0 1px 1px rgba(255, 255, 255, 0.65);
-    }
-
-    .nav-item.active {
-      background: linear-gradient(145deg, rgba(94, 242, 255, 0.26), rgba(255, 107, 224, 0.14));
-      border: 1px solid rgba(217, 248, 255, 0.82);
-      box-shadow:
-        0 0 16px rgba(94, 242, 255, 0.68),
-        0 0 26px rgba(255, 107, 224, 0.32),
-        inset 0 1px 1.5px rgba(255, 255, 255, 0.82);
-    }
-
-    /* Circular Audio Spectrum & Glowing Streak Around Play and Control Buttons */
-    .play-ring-stage {
-      position: relative;
-      width: clamp(76px, 19vw, 90px);
-      height: clamp(76px, 19vw, 90px);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-    }
-
-    .play-spectrum-canvas {
-      position: absolute;
-      top: 50%;
-      left: 50%;
-      transform: translate(-50%, -50%);
-      width: 100%;
-      height: 100%;
-      pointer-events: none;
-      z-index: 1;
-      filter: drop-shadow(0 0 8px rgba(110, 244, 255, calc(0.45 * var(--controls-light-scale)))) drop-shadow(0 0 14px rgba(255, 121, 227, calc(0.28 * var(--controls-light-scale))));
-    }
-
-    .ctrl-ring-stage {
-      position: relative;
-      width: clamp(56px, 14vw, 66px);
-      height: clamp(56px, 14vw, 66px);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-    }
-
-    .ctrl-spectrum-canvas {
-      position: absolute;
-      top: 50%;
-      left: 50%;
-      transform: translate(-50%, -50%);
-      width: 100%;
-      height: 100%;
-      pointer-events: none;
-      z-index: 1;
-      filter: drop-shadow(0 0 6px rgba(110, 244, 255, calc(0.38 * var(--controls-light-scale)))) drop-shadow(0 0 10px rgba(255, 121, 227, calc(0.22 * var(--controls-light-scale))));
-    }
-
-    .ctrl-ring-stage {
-      position: relative;
-      width: clamp(56px, 14vw, 66px);
-      height: clamp(56px, 14vw, 66px);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-    }
-
-    .ctrl-spectrum-canvas {
-      position: absolute;
-      top: 50%;
-      left: 50%;
-      transform: translate(-50%, -50%);
-      width: 100%;
-      height: 100%;
-      pointer-events: none;
-      z-index: 1;
-      filter: drop-shadow(0 0 6px rgba(110, 244, 255, 0.38)) drop-shadow(0 0 10px rgba(255, 121, 227, 0.22));
-    }
-
-    .ctrl-ring-stage .ctrl-btn {
-      position: relative;
-      z-index: 2;
-    }
-
-    /* 10-Band Equalizer Layout & Pointer-Driven Vertical Sliders */
-    .eq-grid {
-      display: grid;
-      grid-template-columns: repeat(10, minmax(0, 1fr));
-      gap: 4px;
-      align-items: stretch;
-      height: 244px;
-      touch-action: none;
-    }
-
-    @media (min-width: 480px) {
-      .eq-grid {
-        gap: 8px;
-      }
-    }
-
-    .eq-band-col {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: space-between;
-      height: 100%;
-      min-width: 0;
-    }
-
-    .eq-track-box {
-      position: relative;
-      flex: 1;
-      width: 100%;
-      min-height: 148px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      margin: 6px 0;
-      touch-action: none;
-      cursor: pointer;
-    }
-
-    .eq-rail {
-      position: relative;
-      width: 6px;
-      height: 100%;
-      border-radius: 9999px;
-      background: rgba(255, 255, 255, 0.2);
-      overflow: hidden;
-      pointer-events: none;
-    }
-
-    .eq-fill {
-      position: absolute;
-      left: 0;
-      width: 100%;
-      background: linear-gradient(180deg, #ffffff 0%, var(--accent-glow) 100%);
-      box-shadow: 0 0 8px rgba(184, 241, 255, 0.55);
-      border-radius: 9999px;
-      transition: top 0.05s linear, height 0.05s linear;
-    }
-
-    .eq-thumb {
-      position: absolute;
-      left: 50%;
-      width: 18px;
-      height: 18px;
-      border-radius: 9999px;
-      background: #ffffff;
-      border: 2px solid var(--accent-glow);
-      box-shadow: 0 0 10px rgba(184, 241, 255, 0.8);
-      transform: translate(-50%, -50%);
-      pointer-events: none;
-      transition: top 0.05s linear;
-    }
-
-    input[type="range"].horiz-slider {
-      -webkit-appearance: none;
-      flex: 1;
-      height: 6px;
-      background: rgba(255, 255, 255, 0.26);
-      border-radius: 9999px;
-      outline: none;
-    }
-
-    input[type="range"].horiz-slider::-webkit-slider-thumb {
-      -webkit-appearance: none;
-      width: 18px;
-      height: 18px;
-      border-radius: 9999px;
-      background: #ffffff;
-      box-shadow: 0 0 8px rgba(184, 241, 255, 0.75);
-      cursor: pointer;
-    }
-
-    /* Frosted Bottom Pill Navigation */
-    .nav-bar {
-      height: 64px;
-      border-radius: 32px;
-      background: rgba(255, 255, 255, 0.22);
-      border: 1px solid rgba(255, 255, 255, 0.45);
-      backdrop-filter: blur(24px);
-      -webkit-backdrop-filter: blur(24px);
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      align-items: center;
-      padding: 4px 8px;
-      flex-shrink: 0;
-      box-shadow:
-        0 12px 28px rgba(31, 61, 84, 0.18),
-        inset 0 1px 1.5px rgba(255, 255, 255, 0.65);
-    }
-
-    .nav-item {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 3px;
-      height: 54px;
-      border-radius: 26px;
-      color: rgba(255, 255, 255, 0.8);
-      font-size: 11px;
-      font-weight: 500;
-      cursor: pointer;
-      transition: all 0.22s ease;
-    }
-
-    .nav-item.active {
-      background: rgba(255, 255, 255, 0.26);
-      color: #ffffff;
-      box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.5);
-    }
-
-    /* Non-blocking Toast Banner */
-    .toast-banner {
-      position: fixed;
-      top: max(18px, env(safe-area-inset-top));
-      left: 50%;
-      transform: translate(-50%, -140%);
-      z-index: 50;
-      max-width: 90vw;
-      padding: 10px 16px;
-      border-radius: 9999px;
-      background: rgba(24, 52, 74, 0.86);
-      border: 1px solid rgba(184, 241, 255, 0.55);
-      backdrop-filter: blur(18px);
-      color: #ffffff;
+    .insights-box {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 20px;
+      padding: 12px 14px;
       font-size: 12px;
-      font-weight: 500;
-      text-align: center;
-      transition: transform 0.28s ease;
-      pointer-events: none;
-    }
-
-    .toast-banner.show {
-      transform: translate(-50%, 0);
-    }
-
-    /* Listening Insights Widget (Serene Liquid Glass Style) */
-    .insights-card {
-      position: relative;
-      width: 100%;
-      margin-top: 8px;
-      background: linear-gradient(165deg, rgba(38, 178, 214, 0.28), rgba(14, 116, 158, 0.22) 55%, rgba(28, 152, 194, 0.3));
-      border: 1.5px solid rgba(116, 240, 255, 0.72);
-      border-radius: 24px;
-      padding: 12px 14px 10px;
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
-      box-shadow:
-        0 14px 32px rgba(12, 84, 118, 0.28),
-        0 0 18px rgba(56, 218, 255, 0.28),
-        inset 0 1px 1.5px rgba(217, 248, 255, 0.72),
-        inset 0 -3px 10px rgba(24, 165, 206, 0.25);
-      color: #ffffff;
-      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
-      --bubble-shake-x: 0px;
-      --bubble-shake-y: 0px;
-      --bubble-tilt: 0deg;
-      --bubble-liquid-angle: 0deg;
-      transform: translate3d(var(--bubble-shake-x), var(--bubble-shake-y), 0) rotate(var(--bubble-tilt));
-      transform-origin: 50% 0%;
-      will-change: transform;
-    }
-
-    /* Upward-pointing speech bubble pointer shaped like sea-blue liquid glass */
-    .insights-card::before {
-      content: "";
-      position: absolute;
-      top: -10px;
-      left: 50%;
-      width: 18px;
-      height: 18px;
-      transform: translateX(-50%) rotate(45deg);
-      background: linear-gradient(135deg, rgba(72, 218, 248, 0.44), rgba(22, 142, 184, 0.32));
-      border-top: 1.5px solid rgba(142, 246, 255, 0.85);
-      border-left: 1.5px solid rgba(142, 246, 255, 0.85);
-      border-top-left-radius: 5px;
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      box-shadow:
-        -3px -3px 10px rgba(48, 212, 252, 0.28),
-        inset 1px 1px 1px rgba(225, 252, 255, 0.8);
-      pointer-events: none;
-      z-index: 2;
-    }
-
-    /* Live liquid-shaking sea-blue border sheen */
-    .insights-card::after {
-      content: "";
-      position: absolute;
-      inset: -2px;
-      border-radius: 25px;
-      padding: 2px;
-      background: conic-gradient(
-        from var(--bubble-liquid-angle),
-        rgba(148, 247, 255, 0.95) 0deg,
-        rgba(38, 198, 238, 0.85) 85deg,
-        rgba(14, 130, 178, 0.45) 165deg,
-        rgba(116, 240, 255, 0.92) 255deg,
-        rgba(148, 247, 255, 0.95) 360deg
-      );
-      -webkit-mask:
-        linear-gradient(#fff 0 0) content-box,
-        linear-gradient(#fff 0 0);
-      -webkit-mask-composite: xor;
-      mask-composite: exclude;
-      pointer-events: none;
-      z-index: 1;
-      filter: drop-shadow(0 0 8px rgba(46, 210, 250, 0.45));
-    }
-
-    .insights-card > * {
-      position: relative;
-      z-index: 2;
     }
 
     .insights-header {
       display: flex;
       justify-content: space-between;
-      align-items: center;
+      color: var(--text-muted);
       margin-bottom: 8px;
-    }
-
-    .insights-title {
-      font-size: 14px;
       font-weight: 600;
-      letter-spacing: -0.2px;
     }
 
-    .insights-badge {
-      font-size: 10.5px;
-      font-weight: 600;
-      padding: 3px 9px;
-      border-radius: 14px;
-      background: rgba(184, 241, 255, 0.18);
-      border: 1px solid rgba(184, 241, 255, 0.35);
-      color: #d9f8ff;
-    }
-
-    /* Summary Metrics Row */
-    .metrics-grid {
+    .stats-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      gap: 6px;
-      margin-bottom: 10px;
-    }
-
-    .metric-box {
-      background: rgba(255, 255, 255, 0.12);
-      border: 1px solid rgba(255, 255, 255, 0.18);
-      border-radius: 14px;
-      padding: 6px 8px;
+      gap: 8px;
       text-align: center;
     }
 
-    .metric-val {
-      font-size: 14px;
-      font-weight: 700;
-      letter-spacing: -0.3px;
-      color: #ffffff;
-    }
-
-    .metric-lbl {
-      font-size: 10px;
-      color: rgba(255, 255, 255, 0.72);
-      margin-top: 1px;
-    }
-
-    /* Chart Area */
-    .chart-wrap {
-      position: relative;
-      width: 100%;
-      height: 76px;
-    }
-
-    .chart-tooltip {
-      position: absolute;
-      top: -6px;
-      left: 50%;
-      transform: translateX(-50%);
-      background: rgba(34, 62, 82, 0.85);
-      border: 1px solid rgba(184, 241, 255, 0.45);
-      backdrop-filter: blur(10px);
-      padding: 4px 10px;
+    .stat-card {
+      background: rgba(255, 255, 255, 0.08);
       border-radius: 12px;
-      font-size: 11px;
-      font-weight: 500;
-      color: #d9f8ff;
-      pointer-events: none;
-      opacity: 0;
-      transition: opacity 0.2s ease;
+      padding: 6px;
+    }
+
+    .stat-val {
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .stat-lbl {
+      font-size: 10px;
+      color: var(--text-muted);
+    }
+
+    .nav-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      background: rgba(0, 0, 0, 0.2);
+      border-radius: 999px;
+      padding: 4px;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+    }
+
+    .nav-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      padding: 8px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .nav-btn.active {
+      background: rgba(255, 255, 255, 0.24);
+      color: #fff;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.15);
+    }
+
+    .view { display: none; flex-direction: column; gap: 14px; }
+    .view.active { display: flex; }
+
+    .action-pill {
+      background: linear-gradient(135deg, rgba(120,214,245,0.4), rgba(255,255,255,0.25));
+      border: 1px solid rgba(255,255,255,0.4);
+      color: #fff;
+      padding: 12px 16px;
+      border-radius: 16px;
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+      text-align: center;
+      transition: 0.2s;
+    }
+
+    .action-pill:hover { filter: brightness(1.12); }
+
+    .url-row {
+      display: flex;
+      gap: 6px;
+    }
+
+    .glass-input {
+      flex: 1;
+      background: rgba(255,255,255,0.12);
+      border: 1px solid rgba(255,255,255,0.25);
+      border-radius: 14px;
+      padding: 9px 12px;
+      color: #fff;
+      font-size: 12px;
+      outline: none;
+    }
+
+    .glass-input::placeholder { color: rgba(255,255,255,0.5); }
+
+    .track-list {
+      max-height: 240px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-right: 4px;
+    }
+
+    .track-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(255,255,255,0.1);
+      border: 1px solid rgba(255,255,255,0.18);
+      padding: 10px 12px;
+      border-radius: 16px;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .track-item:hover, .track-item.playing {
+      background: rgba(120, 214, 245, 0.25);
+      border-color: var(--accent);
+    }
+
+    .track-item-info {
+      overflow: hidden;
+      padding-right: 8px;
+    }
+
+    .track-item-title {
+      font-size: 13px;
+      font-weight: 600;
       white-space: nowrap;
-      max-width: 96%;
       overflow: hidden;
       text-overflow: ellipsis;
     }
 
-    .chart-tooltip.visible {
-      opacity: 1;
+    .track-item-sub {
+      font-size: 11px;
+      color: var(--text-muted);
     }
 
-    .day-labels {
-      display: flex;
-      justify-content: space-between;
-      padding: 6px 10px 0;
-      font-size: 10.5px;
-      color: rgba(255, 255, 255, 0.72);
-    }
-
-    .day-labels span.active-day {
-      color: #b8f1ff;
-      font-weight: 700;
-    }
-
-    .svg-node {
+    .del-btn {
+      background: rgba(255, 90, 90, 0.25);
+      border: 1px solid rgba(255, 120, 120, 0.4);
+      color: #fff;
+      border-radius: 10px;
+      padding: 4px 8px;
+      font-size: 11px;
       cursor: pointer;
-      transition: r 0.15s ease, fill 0.15s ease;
     }
 
-    .svg-node:hover {
-      r: 5.5;
-      fill: #ffffff;
+    .eq-presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .preset-btn {
+      background: rgba(255,255,255,0.12);
+      border: 1px solid rgba(255,255,255,0.22);
+      color: #fff;
+      padding: 5px 10px;
+      border-radius: 12px;
+      font-size: 11px;
+      cursor: pointer;
+    }
+
+    .preset-btn:hover { background: rgba(255,255,255,0.25); }
+
+    .eq-sliders {
+      display: grid;
+      grid-template-columns: repeat(10, 1fr);
+      gap: 4px;
+      height: 150px;
+      align-items: center;
+      background: rgba(0,0,0,0.15);
+      padding: 12px 6px;
+      border-radius: 18px;
+    }
+
+    .eq-band {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      height: 100%;
+      justify-content: space-between;
+    }
+
+    .eq-band input[type="range"] {
+      writing-mode: vertical-lr;
+      direction: rtl;
+      width: 18px;
+      height: 105px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .eq-band span {
+      font-size: 9px;
+      color: var(--text-muted);
+    }
+
+    .storage-note {
+      font-size: 11px;
+      color: var(--accent);
+      text-align: center;
+    }
+
+    .gain-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .gain-row input[type="range"] {
+      flex: 1;
+      accent-color: var(--accent);
     }
   </style>
 </head>
 <body>
-  <!-- Hidden File Input & Audio Element -->
-  <input
-    type="file"
-    id="audioFileInput"
-    accept=".mp3,.wav,.wave,.m4a,.aac,.flac,.ogg,.oga,.opus,audio/mpeg,audio/wav,audio/x-wav,audio/wave,audio/mp4,audio/aac,audio/flac,audio/ogg,audio/opus,audio/*"
-    multiple
-    style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;"
-    tabindex="-1"
-    aria-hidden="true"
-/>
-  <audio id="htmlAudio" crossorigin="anonymous" playsinline></audio>
 
-  <!-- Floating Status Toast -->
-  <div id="toastBanner" class="toast-banner" role="status" aria-live="polite"></div>
+<div class="orb orb-1"></div>
+<div class="orb orb-2"></div>
 
-  <!-- Live Animated Background -->
-  <canvas id="liveBgCanvas" aria-hidden="true"></canvas>
-
-  <!-- Ambient Glow -->
-  <div class="ambient-glow"></div>
-
-  <!-- Live Rotating White Edge Line-Streak & Floating Liquid Bubbles -->
-  <canvas id="edgeStreakCanvas" aria-hidden="true"></canvas>
-
-  <!-- Full-Screen Responsive Shell -->
-  <div class="app-shell">
-    <div class="content-layer">
-      <!-- Top Header -->
-      <header class="flex items-center justify-between mb-1.5 shrink-0">
-        <button class="icon-btn" onclick="switchTab('library')" title="Music Library" aria-label="Open Music Library">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M9 18V5l12-2v13"/>
-            <circle cx="6" cy="18" r="3"/>
-            <circle cx="18" cy="16" r="3"/>
-          </svg>
-        </button>
-
-        <div class="brand">
-          <div class="brand-logo" aria-hidden="true">
-            <svg class="brand-note-icon" width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-              <path d="M10 18V5l9-2v12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-              <ellipse cx="7.5" cy="18.2" rx="3.2" ry="2.4" transform="rotate(-18 7.5 18.2)"/>
-              <ellipse cx="16.5" cy="16.2" rx="3.2" ry="2.4" transform="rotate(-18 16.5 16.2)"/>
-            </svg>
-          </div>
-          <span>SERENE</span>
-        </div>
-
-        <div class="flex items-center gap-2">
-          <button type="button" id="addToHomeBtn" class="icon-btn !w-[26px] !h-[26px] translate-x-1" onclick="triggerAddToHome()" title="Add to Home Screen" aria-label="Add to Home Screen">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M3 10.5L12 3l9 7.5"/>
-              <path d="M5 9.5V20h14V9.5"/>
-              <path d="M12 11v6M9 14h6"/>
-            </svg>
-          </button>
-          <button class="icon-btn !w-[26px] !h-[26px] translate-x-1" onclick="triggerFileImport()" title="Import Local Music" aria-label="Import Local Music">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M12 5v14M5 12h14"/>
-            </svg>
-          </button>
-          <button type="button" id="stopEdgeLiveBtn" class="icon-btn !w-[26px] !h-[26px] translate-x-0.5" onclick="toggleEdgeBubblesLiveActivity()" title="Stop Live Activity on Bubbles & Lighting Edge" aria-label="Stop Live Activity on Bubbles and Lighting Edge" aria-pressed="false">
-            <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-              <rect x="5" y="5" width="14" height="14" rx="2.5"/>
-            </svg>
-          </button>
-          <button class="icon-btn" onclick="reloadPlayerPage()" title="Reload Page" aria-label="Reload Page">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-              <polyline points="23 4 23 10 17 10"/>
-              <polyline points="1 20 1 14 7 14"/>
-              <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>
-            </svg>
-          </button>
-        </div>
-      </header>
-
-      <!-- Main Tab Views -->
-      <main class="views-container">
-        <!-- VIEW 1: PLAYER -->
-        <section class="tab-view active" id="view-player" aria-label="Now Playing">
-          <div class="text-center mb-2">
-            <h1 id="trackTitle" class="text-xl sm:text-2xl font-semibold tracking-tight truncate px-3">Glacial Horizon</h1>
-            <p id="trackArtist" class="text-xs sm:text-sm text-white/75 mt-0.5 truncate px-4">Serene Synth • Lossless Audio</p>
-          </div>
-
-          <!-- Morphing Orb with Progress Ring (Tap for +15s) -->
-          <div class="hero-wrapper" id="orbScrub" title="Tap orb to skip +15 seconds">
-            <div class="liquid-shell paused" id="liquidShell"></div>
-            <div class="liquid-shell-inner"></div>
-            <div class="hero-bass-ring" id="heroBassRing" aria-hidden="true"></div>
-            <svg class="progress-svg" viewBox="0 0 200 200">
-              <defs>
-                <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stop-color="#ffffff" stop-opacity="0.95"/>
-                  <stop offset="50%" stop-color="#c2f4ff" stop-opacity="0.85"/>
-                  <stop offset="100%" stop-color="#ffffff" stop-opacity="0.5"/>
-                </linearGradient>
-              </defs>
-              <circle cx="100" cy="100" r="80" fill="none" stroke="rgba(255,255,255,0.18)" stroke-width="9"/>
-              <circle
-                id="progressCircle"
-                cx="100"
-                cy="100"
-                r="80"
-                fill="none"
-                stroke="url(#ringGrad)"
-                stroke-width="9"
-                stroke-linecap="round"
-                stroke-dasharray="502.6"
-                stroke-dashoffset="502.6"
-              />
-            </svg>
-            <div class="hero-content">
-              <div id="audioBadge" class="text-[9.5px] sm:text-[10.5px] font-semibold tracking-wider uppercase text-[#b8f1ff] mb-0.5">SYNTH HI-FI</div>
-              <div id="centerTime" class="text-xl sm:text-2xl font-bold tracking-tight leading-tight">00:00</div>
-              <div id="trackFormat" class="text-[11px] text-white/75 mt-0.5">432 Hz Ambient</div>
-            </div>
-          </div>
-
-          <!-- Interactive Waveform Scrubber -->
-          <div class="glass-surface cyber-waveform-card p-2.5 mb-2">
-            <div class="waveform-stage">
-              <div class="waveform-bars" id="waveformContainer" aria-label="Waveform timeline scrubber"></div>
-              <div class="waveform-reflection" id="waveformReflection" aria-hidden="true"></div>
-            </div>
-            <div class="relative z-10 flex justify-between text-[10.5px] text-white/80 mt-1.5">
-              <span id="currentTimeText">0:00</span>
-              <span id="durationTimeText">3:00</span>
-            </div>
-          </div>
-
-          <!-- Transport Controls -->
-          <div class="transport-row">
-            <div class="ctrl-ring-stage" data-ctrl-index="0">
-              <canvas class="ctrl-spectrum-canvas" aria-hidden="true"></canvas>
-              <button class="ctrl-btn" id="shuffleBtn" onclick="toggleShuffle()" title="Shuffle" aria-label="Toggle Shuffle">
-                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <polyline points="16 3 21 3 21 8"/>
-                  <line x1="4" y1="20" x2="21" y2="3"/>
-                  <polyline points="21 16 21 21 16 21"/>
-                  <line x1="15" y1="15" x2="21" y2="21"/>
-                  <line x1="4" y1="4" x2="9" y2="9"/>
-                </svg>
-              </button>
-            </div>
-
-            <div class="ctrl-ring-stage" data-ctrl-index="1">
-              <canvas class="ctrl-spectrum-canvas" aria-hidden="true"></canvas>
-              <button class="ctrl-btn" onclick="prevTrack()" title="Previous Track" aria-label="Previous Track">
-                <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor">
-                  <polygon points="19 20 9 12 19 4 19 20"/>
-                  <rect x="5" y="4" width="2.5" height="16" rx="1"/>
-                </svg>
-              </button>
-            </div>
-
-            <div class="play-ring-stage" id="playRingStage">
-              <canvas id="playSpectrumCanvas" class="play-spectrum-canvas" aria-hidden="true"></canvas>
-              <button class="play-main-btn" onclick="togglePlay()" title="Play / Pause" aria-label="Play or Pause">
-                <svg id="playIcon" width="26" height="26" viewBox="0 0 24 24" fill="currentColor" style="margin-left:3px;">
-                  <polygon points="5 3 19 12 5 21 5 3"/>
-                </svg>
-                <svg id="pauseIcon" width="26" height="26" viewBox="0 0 24 24" fill="currentColor" style="display:none;">
-                  <rect x="6" y="4" width="4" height="16" rx="1.5"/>
-                  <rect x="14" y="4" width="4" height="16" rx="1.5"/>
-                </svg>
-              </button>
-            </div>
-
-            <div class="ctrl-ring-stage" data-ctrl-index="2">
-              <canvas class="ctrl-spectrum-canvas" aria-hidden="true"></canvas>
-              <button class="ctrl-btn" onclick="nextTrack()" title="Next Track" aria-label="Next Track">
-                <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor">
-                  <polygon points="5 4 15 12 5 20 5 4"/>
-                  <rect x="16.5" y="4" width="2.5" height="16" rx="1"/>
-                </svg>
-              </button>
-            </div>
-
-            <div class="ctrl-ring-stage" data-ctrl-index="3">
-              <canvas class="ctrl-spectrum-canvas" aria-hidden="true"></canvas>
-              <button class="ctrl-btn" id="repeatBtn" onclick="toggleRepeat()" title="Repeat" aria-label="Toggle Repeat">
-                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <polyline points="17 1 21 5 17 9"/>
-                  <path d="M3 11V9a4 4 0 0 1 4-4h14"/>
-                  <polyline points="7 23 3 19 7 15"/>
-                  <path d="M21 13v2a4 4 0 0 1-4 4H3"/>
-                </svg>
-                <span id="repeatOneBadge" class="repeat-one-badge hidden">1</span>
-              </button>
-            </div>
-          </div>
-
-          <!-- Circular Equalizer Button Below First Left Control -->
-          <div class="flex items-center justify-between mb-0.5 -mt-1 px-1">
-            <div class="ctrl-ring-stage" data-ctrl-index="4">
-              <canvas class="ctrl-spectrum-canvas" aria-hidden="true"></canvas>
-              <button class="ctrl-btn" onclick="switchTab('eq')" title="Equalizer" aria-label="Open Equalizer">
-                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-                  <line x1="4" y1="21" x2="4" y2="14"/>
-                  <line x1="4" y1="10" x2="4" y2="3"/>
-                  <line x1="12" y1="21" x2="12" y2="12"/>
-                  <line x1="12" y1="8" x2="12" y2="3"/>
-                  <line x1="20" y1="21" x2="20" y2="16"/>
-                  <line x1="20" y1="12" x2="20" y2="3"/>
-                </svg>
-              </button>
-            </div>
-
-            <div class="ctrl-ring-stage" data-ctrl-index="5">
-              <canvas class="ctrl-spectrum-canvas" aria-hidden="true"></canvas>
-              <button class="ctrl-btn" id="micRecordBtn" onclick="toggleMicRecording()" title="Record Vocals Over Instrumental" aria-label="Record Microphone Over Instrumental">
-                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <rect x="9" y="2" width="6" height="11" rx="3"/>
-                  <path d="M5 10v1a7 7 0 0 0 14 0v-1"/>
-                  <line x1="12" y1="18" x2="12" y2="22"/>
-                  <line x1="8" y1="22" x2="16" y2="22"/>
-                </svg>
-              </button>
-            </div>
-          </div>
-
-          <!-- Player Page Footer: Listening Insights Widget -->
-          <footer class="mt-2 w-full" aria-label="Player Listening Insights Footer">
-            <div class="insights-card" id="listeningInsightsCard">
-              <div class="insights-header">
-                <span class="insights-title">Listening Insights</span>
-                <span class="insights-badge" id="topGenreBadge">Ambient • 64%</span>
-              </div>
-
-              <div class="metrics-grid">
-                <div class="metric-box">
-                  <div class="metric-val" id="totalPlaysVal">0</div>
-                  <div class="metric-lbl">Plays</div>
-                </div>
-                <div class="metric-box">
-                  <div class="metric-val" id="totalHoursVal">0.0h</div>
-                  <div class="metric-lbl">Time</div>
-                </div>
-                <div class="metric-box">
-                  <div class="metric-val" id="streakVal">0d</div>
-                  <div class="metric-lbl">Streak</div>
-                </div>
-              </div>
-
-              <div class="chart-wrap">
-                <div class="chart-tooltip" id="chartTooltip">Wed: 0 plays (0m) • None yet</div>
-                <svg id="insightsSvg" width="100%" height="100%" viewBox="0 0 300 95" preserveAspectRatio="none">
-                  <defs>
-                    <linearGradient id="musicAreaGrad" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stop-color="#b8f1ff" stop-opacity="0.45" />
-                      <stop offset="100%" stop-color="#b8f1ff" stop-opacity="0.02" />
-                    </linearGradient>
-                    <linearGradient id="liquidBodyGrad" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stop-color="#d9f8ff" stop-opacity="0.72" />
-                      <stop offset="55%" stop-color="#7cf6ff" stop-opacity="0.38" />
-                      <stop offset="100%" stop-color="#3a7ca5" stop-opacity="0.22" />
-                    </linearGradient>
-                    <linearGradient id="musicLineGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-                      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.95" />
-                      <stop offset="55%" stop-color="#7cf6ff" stop-opacity="0.95" />
-                      <stop offset="100%" stop-color="#ff85e6" stop-opacity="0.88" />
-                    </linearGradient>
-                  </defs>
-                  <g id="pillBarsGroup"></g>
-                  <path id="areaPath" fill="url(#musicAreaGrad)" />
-                  <path id="linePath" fill="none" stroke="url(#musicLineGrad)" stroke-width="2.5" stroke-linecap="round" />
-                  <g id="nodesGroup"></g>
-                </svg>
-              </div>
-
-              <div class="day-labels" id="dayLabelsRow"></div>
-            </div>
-          </footer>
-        </section>
-
-        <!-- VIEW 2: LIBRARY & STREAMING -->
-        <section class="tab-view" id="view-library" aria-label="Music Library and Stream Input">
-          <div class="flex items-center justify-between mb-3">
-            <div class="flex items-center gap-2.5">
-              <button
-                type="button"
-                class="icon-btn !w-9 !h-9"
-                onclick="switchTab('player')"
-                title="Back to Player"
-                aria-label="Back to Player"
-              >
-                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M13 4H6a2 2 0 0 0-2 2v14"/>
-                  <path d="M2 20h12"/>
-                  <path d="M13 4l7 2v14l-7-2V4z"/>
-                  <circle cx="15.5" cy="12" r="1" fill="currentColor"/>
-                </svg>
-              </button>
-              <h2 class="text-lg sm:text-xl font-semibold">Music Library</h2>
-            </div>
-            <button
-              type="button"
-              class="px-3.5 py-1.5 rounded-full bg-white/20 border border-white/45 text-xs font-semibold hover:bg-white/30 transition cursor-pointer"
-              onclick="triggerFileImport()"
-            >
-              + Add Files
-            </button>
-          </div>
-
-          <!-- Direct Audio Stream URL Input -->
-          <form id="streamForm" class="glass-surface p-3 mb-3 flex flex-col gap-2">
-            <label for="streamUrlInput" class="text-[11px] font-semibold tracking-wider uppercase text-[#b8f1ff]">
-              Stream Direct Audio URL (MP3 / FLAC / OGG / WAV)
-            </label>
-            <div class="flex gap-2">
-              <input
-                type="url"
-                id="streamUrlInput"
-                placeholder="https://example.com/ambient-track.mp3"
-                class="flex-1 min-w-0 rounded-xl bg-white/10 border border-white/25 px-3 py-2 text-xs sm:text-sm text-white placeholder-white/50 focus:outline-none focus:border-[#b8f1ff]"
-              />
-              <button
-                type="submit"
-                class="px-3.5 py-2 rounded-xl bg-white/25 border border-white/50 text-xs font-semibold hover:bg-white/35 transition shrink-0 cursor-pointer"
-              >
-                Stream
-              </button>
-            </div>
-          </form>
-
-          <!-- Search Stored Songs Bar -->
-          <div id="librarySearchBox" class="glass-surface p-2.5 mb-3 flex items-center gap-2">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-[#b8f1ff] shrink-0">
-              <circle cx="11" cy="11" r="8"/>
-              <line x1="21" y1="21" x2="16.65" y2="16.65"/>
-            </svg>
-            <input
-              type="search"
-              id="songSearchInput"
-              placeholder="Search stored songs by title, artist, or format..."
-              aria-label="Search stored songs"
-              class="flex-1 min-w-0 bg-transparent text-xs sm:text-sm text-white placeholder-white/55 focus:outline-none"
-            />
-            <button
-              type="button"
-              id="clearSongSearchBtn"
-              onclick="clearSongSearch()"
-              title="Clear search"
-              aria-label="Clear search"
-              class="hidden px-2 py-0.5 rounded-full bg-white/15 hover:bg-white/25 text-xs text-white/85 cursor-pointer"
-            >
-              ×
-            </button>
-          </div>
-
-          <!-- Track List -->
-          <div class="flex flex-col gap-2.5 mb-3" id="libraryList"></div>
-        </section>
-
-        <!-- VIEW 3: 10-BAND EQUALIZER -->
-        <section class="tab-view" id="view-eq" aria-label="10-Band Equalizer">
-          <div class="flex items-center justify-between mb-3">
-            <h2 class="text-lg sm:text-xl font-semibold">10-Band Equalizer</h2>
-            <button
-              type="button"
-              class="px-3.5 py-1.5 rounded-full bg-white/20 border border-white/45 text-xs font-semibold hover:bg-white/30 transition cursor-pointer"
-              onclick="applyPreset('Flat')"
-            >
-              Reset
-            </button>
-          </div>
-
-          <!-- EQ Presets -->
-          <div class="flex gap-2 mb-3 overflow-x-auto pb-1" style="scrollbar-width:none;">
-            <button type="button" class="preset-pill active px-3.5 py-1.5 rounded-full bg-white/25 border border-white/60 text-xs font-medium whitespace-nowrap cursor-pointer" data-preset="Flat" onclick="applyPreset('Flat')">Flat</button>
-            <button type="button" class="preset-pill px-3.5 py-1.5 rounded-full bg-white/15 border border-white/20 text-xs font-medium whitespace-nowrap cursor-pointer" data-preset="Bass Boost" onclick="applyPreset('Bass Boost')">Bass Boost</button>
-            <button type="button" class="preset-pill px-3.5 py-1.5 rounded-full bg-white/15 border border-white/20 text-xs font-medium whitespace-nowrap cursor-pointer" data-preset="Hip-Hop / R&B" onclick="applyPreset('Hip-Hop / R&B')">Hip-Hop / R&B</button>
-            <button type="button" class="preset-pill px-3.5 py-1.5 rounded-full bg-white/15 border border-white/20 text-xs font-medium whitespace-nowrap cursor-pointer" data-preset="Vocal" onclick="applyPreset('Vocal')">Vocal</button>
-            <button type="button" class="preset-pill px-3.5 py-1.5 rounded-full bg-white/15 border border-white/20 text-xs font-medium whitespace-nowrap cursor-pointer" data-preset="Ambient" onclick="applyPreset('Ambient')">Ambient</button>
-          </div>
-
-          <!-- 10 Vertical Band Sliders -->
-          <div class="glass-surface p-3 sm:p-4 mb-3">
-            <div class="eq-grid" id="eqPanel"></div>
-          </div>
-
-          <!-- Master Volume Control -->
-          <div class="glass-surface p-3.5 flex items-center gap-3">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round">
-              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
-              <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
-              <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
-            </svg>
-            <input type="range" id="volumeSlider" class="horiz-slider" min="0" max="1" step="0.01" value="0.85" aria-label="Master Volume" />
-            <span id="volPercent" class="text-xs font-semibold w-9 text-right">85%</span>
-          </div>
-        </section>
-      </main>
-
-      <!-- Bottom Frosted Pill Tab Bar -->
-      <nav class="nav-bar" aria-label="Primary Navigation">
-        <div class="nav-item active" data-tab="player" onclick="switchTab('player')">
-          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="10"/>
-            <polygon points="10 8 16 12 10 16 10 8" fill="currentColor"/>
-          </svg>
-          <span>Player</span>
-        </div>
-
-        <div class="nav-item" data-tab="library" onclick="switchTab('library')">
-          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <line x1="8" y1="6" x2="21" y2="6"/>
-            <line x1="8" y1="12" x2="21" y2="12"/>
-            <line x1="8" y1="18" x2="21" y2="18"/>
-            <line x1="3" y1="6" x2="3.01" y2="6"/>
-            <line x1="3" y1="12" x2="3.01" y2="12"/>
-            <line x1="3" y1="18" x2="3.01" y2="18"/>
-          </svg>
-          <span>Library</span>
-        </div>
-
-        <div class="nav-item" data-tab="search" onclick="openSongSearch()">
-          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="11" cy="11" r="8"/>
-            <line x1="21" y1="21" x2="16.65" y2="16.65"/>
-          </svg>
-          <span>Search</span>
-        </div>
-      </nav>
-    </div>
+<div class="app-shell">
+  <div class="top-bar">
+    <span>SERENE</span>
+    <span class="badge" id="formatBadge">LOCAL • HI-FI</span>
   </div>
 
-  <script>
-    /**
-     * Track library state: starts with three built-in ambient synth tracks
-     * and dynamically appends local files or direct stream URLs.
-     */
-    const tracks = [
-      { id: "synth-1", title: "Glacial Horizon", artist: "Serene Synth", type: "synth", freq: 216, duration: 180, format: "432 Hz Ambient", removable: false },
-      { id: "synth-2", title: "Ocean Mist Drift", artist: "Serene Synth", type: "synth", freq: 174, duration: 210, format: "Deep Calm Synth", removable: false },
-      { id: "synth-3", title: "Arctic Glass Pad", artist: "Serene Synth", type: "synth", freq: 256, duration: 195, format: "Harmonic Drone", removable: false }
-    ];
+  <!-- VIEW 1: PLAYER -->
+  <div class="view active" id="view-player">
+    <div class="art-card">
+00:00
+432 Hz Ambient • IndexedDB Ready
+No Track Loaded
+Import MP3 or WAV files in Library
+0:00
+0:00
 
-    let currentIndex = 0;
-    let isPlaying = false;
-    let isShuffle = false;
-    let songSearchQuery = "";
-    // repeatMode cycles through: 0 = Off, 1 = Repeat All, 2 = Repeat One
-    let repeatMode = 0;
-    let synthTimer = null;
-    let synthElapsed = 0;
-    let isScrubbingWaveform = false;
+⏮
+▶
+⏭
+Listening Insights
+0 Saved Tracks
 
-    // Web Audio API nodes for 10-band EQ, gain, and live spectrum visualization
-    let audioCtx = null;
-    let analyser = null;
-    let masterGain = null;
-    let eqFilters = [];
-    let mediaSourceConnected = false;
-    let synthNodes = [];
 
-    const MIN_DB = -12;
-    const MAX_DB = 12;
-    const DB_STEP = 0.5;
 
-    const eqBands = [
-      { freq: 31, label: "31" },
-      { freq: 62, label: "62" },
-      { freq: 125, label: "125" },
-      { freq: 250, label: "250" },
-      { freq: 500, label: "500" },
-      { freq: 1000, label: "1k" },
-      { freq: 2000, label: "2k" },
-      { freq: 4000, label: "4k" },
-      { freq: 8000, label: "8k" },
-      { freq: 16000, label: "16k" }
-    ];
+0
+Plays
 
-    const eqGains = eqBands.map(() => 0);
-    const eqBandUi = [];
 
-    const presets = {
-      "Flat": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-      "Bass Boost": [8, 7, 5, 2.5, 0, 0, 0, 0.5, 1, 1],
-      "Hip-Hop / R&B": [7, 6, 3.5, 1, -1, 1, 2, 1.5, 2.5, 3],
-      "Vocal": [-2, -1, 0, 2, 4.5, 5.5, 4.5, 2.5, 1, 0.5],
-      "Ambient": [4, 3, 2, 1, -1.5, -1, 1.5, 3, 4.5, 5.5]
-    };
+0.0h
+Time
 
-    const audioEl = document.getElementById("htmlAudio");
-    let toastTimeout = null;
 
-    function showToast(message) {
-      const banner = document.getElementById("toastBanner");
-      banner.textContent = message;
-      banner.classList.add("show");
-      clearTimeout(toastTimeout);
-      toastTimeout = setTimeout(() => {
-        banner.classList.remove("show");
-      }, 2600);
-    }
+0
+Stored
 
-    function triggerFileImport() {
-      document.getElementById("audioFileInput").click();
-    }
 
-    function reloadPlayerPage() {
-      showToast("Reloading Serene...");
-      setTimeout(() => {
-        try {
-          window.location.reload();
-        } catch (_) {
-          stopSynth();
-          audioEl.pause();
-          setPlayingState(false);
-          loadTrack(0, false);
-          switchTab("player");
-          updateProgressUI(0, tracks[0] ? tracks[0].duration : 180);
-        }
-      }, 150);
-    }
 
-    /**
-     * Initializes the Web Audio API signal chain lazily on first user gesture
-     * and connects `audioEl` via `createMediaElementSource` only once.
-     */
-    function initAudioEngine() {
-      try {
-        if (!audioCtx) {
-          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-          audioCtx = new AudioContextClass();
-          analyser = audioCtx.createAnalyser();
-          analyser.fftSize = 128;
-          analyser.smoothingTimeConstant = 0.82;
++ Import MP3 / WAV Files (Saved Offline)
+Add
+Stored locally on device via IndexedDB
 
-          masterGain = audioCtx.createGain();
-          const initialVol = Number(document.getElementById("volumeSlider").value) || 0.85;
-          masterGain.gain.setValueAtTime(initialVol, audioCtx.currentTime);
+Flat
+Bass Boost
+Hip-Hop / R&B
+Vocal
+Ambient
+Master Gain
 
-          eqFilters = eqBands.map((band, idx) => {
-            const filter = audioCtx.createBiquadFilter();
-            if (idx === 0) {
-              filter.type = "lowshelf";
-            } else if (idx === eqBands.length - 1) {
-              filter.type = "highshelf";
-            } else {
-              filter.type = "peaking";
-              filter.Q.value = 1.4;
-            }
-            filter.frequency.setValueAtTime(band.freq, audioCtx.currentTime);
-            filter.gain.setValueAtTime(eqGains[idx], audioCtx.currentTime);
-            return filter;
-          });
+85%
 
-          for (let i = 0; i < eqFilters.length - 1; i++) {
-            eqFilters[i].connect(eqFilters[i + 1]);
-          }
-          eqFilters[eqFilters.length - 1].connect(masterGain);
-          masterGain.connect(analyser);
-          analyser.connect(audioCtx.destination);
-        }
+Player
+Library
+Equalizer
 
-        if (!mediaSourceConnected && audioCtx) {
-          const src = audioCtx.createMediaElementSource(audioEl);
-          src.connect(eqFilters[0]);
-          mediaSourceConnected = true;
-        }
-
-        if (audioCtx.state === "suspended") {
-          return audioCtx.resume().catch(() => {});
-        }
-        return Promise.resolve();
-      } catch (_) {
-        return Promise.resolve();
-      }
-    }
-
-    // Build interactive waveform scrubber bars with pointer drag + click support
-    const waveformContainer = document.getElementById("waveformContainer");
-    const waveformReflection = document.getElementById("waveformReflection");
-    const BAR_COUNT = 34;
-    const baseBarHeights = [];
-    for (let i = 0; i < BAR_COUNT; i++) {
-      const bar = document.createElement("div");
-      bar.className = "wf-bar";
-      const restHeight = 22 + Math.sin(i * 0.55) * 14 + (i % 3) * 6;
-      baseBarHeights.push(restHeight);
-      bar.style.height = `${restHeight}%`;
-      waveformContainer.appendChild(bar);
-
-      const refBar = document.createElement("div");
-      refBar.className = "wf-ref-bar";
-      refBar.style.height = `${restHeight}%`;
-      waveformReflection.appendChild(refBar);
-    }
-
-    function syncReflectionBars() {
-      const bars = waveformContainer.querySelectorAll(".wf-bar");
-      const refBars = waveformReflection.querySelectorAll(".wf-ref-bar");
-      const total = Math.max(1, bars.length - 1);
-      bars.forEach((bar, i) => {
-        const refBar = refBars[i];
-        if (!refBar) return;
-        refBar.style.height = bar.style.height;
-        const isPlayed = bar.classList.contains("played");
-        refBar.classList.toggle("played", isPlayed);
-        if (isPlayed) {
-          const posRatio = i / total;
-          if (posRatio < 0.5) {
-            refBar.style.background = "linear-gradient(180deg, #ffffff 0%, #6ef4ff 100%)";
-          } else {
-            refBar.style.background = "linear-gradient(180deg, #ffffff 0%, #ff79e3 100%)";
-          }
-        } else {
-          refBar.style.background = "linear-gradient(180deg, #ffffff 0%, rgba(125, 245, 255, 0.65) 100%)";
-        }
-      });
-    }
-
-    function scrubWaveformFromClientX(clientX) {
-      const rect = waveformContainer.getBoundingClientRect();
-      if (!rect.width) return;
-      const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
-      seekToRatio(ratio);
-    }
-
-    waveformContainer.addEventListener("pointerdown", (e) => {
-      e.preventDefault();
-      isScrubbingWaveform = true;
-      waveformContainer.setPointerCapture(e.pointerId);
-      scrubWaveformFromClientX(e.clientX);
-    });
-
-    waveformContainer.addEventListener("pointermove", (e) => {
-      if (!isScrubbingWaveform) return;
-      scrubWaveformFromClientX(e.clientX);
-    });
-
-    waveformContainer.addEventListener("pointerup", (e) => {
-      if (!isScrubbingWaveform) return;
-      isScrubbingWaveform = false;
-      if (waveformContainer.hasPointerCapture(e.pointerId)) {
-        waveformContainer.releasePointerCapture(e.pointerId);
-      }
-      scrubWaveformFromClientX(e.clientX);
-    });
-
-    waveformContainer.addEventListener("pointercancel", () => {
-      isScrubbingWaveform = false;
-    });
-
-    // Helper to format dB values cleanly (e.g., 0dB, +3.5dB, -2dB)
-    function formatDb(val) {
-      const rounded = Math.round(val * 10) / 10;
-      const sign = rounded > 0 ? "+" : "";
-      return `${sign}${rounded}dB`;
-    }
-
-    function updateBandVisual(idx, gainDb) {
-      const clamped = Math.max(MIN_DB, Math.min(MAX_DB, gainDb));
-      const stepped = Math.round(clamped / DB_STEP) * DB_STEP;
-      eqGains[idx] = stepped;
-
-      const ui = eqBandUi[idx];
-      if (!ui) return;
-
-      const norm = (stepped - MIN_DB) / (MAX_DB - MIN_DB);
-      const zeroNorm = (0 - MIN_DB) / (MAX_DB - MIN_DB);
-      const topPct = (1 - norm) * 100;
-      const zeroTopPct = (1 - zeroNorm) * 100;
-
-      ui.thumb.style.top = `${topPct}%`;
-      ui.labelEl.textContent = formatDb(stepped);
-
-      const fillTop = Math.min(topPct, zeroTopPct);
-      const fillHeight = Math.abs(topPct - zeroTopPct);
-      ui.fill.style.top = `${fillTop}%`;
-      ui.fill.style.height = `${fillHeight}%`;
-
-      ui.trackBox.setAttribute("aria-valuenow", String(stepped));
-      ui.trackBox.setAttribute("aria-valuetext", `${eqBands[idx].label} hertz, ${formatDb(stepped)}`);
-
-      if (eqFilters[idx] && audioCtx) {
-        eqFilters[idx].gain.setTargetAtTime(stepped, audioCtx.currentTime, 0.015);
-      }
-    }
-
-    function setGainFromPointer(idx, clientY) {
-      const ui = eqBandUi[idx];
-      if (!ui) return;
-      const rect = ui.trackBox.getBoundingClientRect();
-      if (!rect.height) return;
-      const ratioFromTop = Math.max(0, Math.min(1, (clientY - rect.top) / rect.height));
-      const rawDb = MAX_DB - ratioFromTop * (MAX_DB - MIN_DB);
-      updateBandVisual(idx, rawDb);
-
-      document.getElementById("eqStatusSub").textContent = "Custom • 10-Band";
-      document.querySelectorAll(".preset-pill").forEach((pill) => {
-        pill.classList.remove("active", "bg-white/25", "border-white/60");
-        pill.classList.add("bg-white/15", "border-white/20");
-      });
-    }
-
-    // Build 10 non-overlapping vertical equalizer columns with pointer & keyboard accessibility
-    const eqPanel = document.getElementById("eqPanel");
-    eqBands.forEach((band, idx) => {
-      const col = document.createElement("div");
-      col.className = "eq-band-col";
-
-      const dbReadout = document.createElement("span");
-      dbReadout.className = "text-[10px] font-semibold text-[#b8f1ff] tabular-nums";
-      dbReadout.textContent = "0dB";
-
-      const trackBox = document.createElement("div");
-      trackBox.className = "eq-track-box";
-      trackBox.setAttribute("role", "slider");
-      trackBox.setAttribute("tabindex", "0");
-      trackBox.setAttribute("aria-label", `${band.label} Hz equalizer gain`);
-      trackBox.setAttribute("aria-valuemin", String(MIN_DB));
-      trackBox.setAttribute("aria-valuemax", String(MAX_DB));
-      trackBox.setAttribute("aria-valuenow", "0");
-
-      const rail = document.createElement("div");
-      rail.className = "eq-rail";
-
-      const fill = document.createElement("div");
-      fill.className = "eq-fill";
-      rail.appendChild(fill);
-
-      const thumb = document.createElement("div");
-      thumb.className = "eq-thumb";
-
-      trackBox.appendChild(rail);
-      trackBox.appendChild(thumb);
-
-      const freqLabel = document.createElement("span");
-      freqLabel.className = "text-[10px] text-white/75 font-medium tabular-nums";
-      freqLabel.textContent = band.label;
-
-      col.appendChild(dbReadout);
-      col.appendChild(trackBox);
-      col.appendChild(freqLabel);
-      eqPanel.appendChild(col);
-
-      eqBandUi.push({ col, trackBox, fill, thumb, labelEl: dbReadout });
-
-      let dragging = false;
-      trackBox.addEventListener("pointerdown", (e) => {
-        e.preventDefault();
-        initAudioEngine();
-        dragging = true;
-        trackBox.setPointerCapture(e.pointerId);
-        setGainFromPointer(idx, e.clientY);
-      });
-
-      trackBox.addEventListener("pointermove", (e) => {
-        if (!dragging) return;
-        setGainFromPointer(idx, e.clientY);
-      });
-
-      trackBox.addEventListener("pointerup", (e) => {
-        if (!dragging) return;
-        dragging = false;
-        if (trackBox.hasPointerCapture(e.pointerId)) {
-          trackBox.releasePointerCapture(e.pointerId);
-        }
-        setGainFromPointer(idx, e.clientY);
-      });
-
-      trackBox.addEventListener("pointercancel", () => {
-        dragging = false;
-      });
-
-      trackBox.addEventListener("keydown", (e) => {
-        if (e.key === "ArrowUp" || e.key === "ArrowRight") {
-          e.preventDefault();
-          initAudioEngine();
-          updateBandVisual(idx, eqGains[idx] + DB_STEP);
-          document.getElementById("eqStatusSub").textContent = "Custom • 10-Band";
-        } else if (e.key === "ArrowDown" || e.key === "ArrowLeft") {
-          e.preventDefault();
-          initAudioEngine();
-          updateBandVisual(idx, eqGains[idx] - DB_STEP);
-          document.getElementById("eqStatusSub").textContent = "Custom • 10-Band";
-        }
-      });
-
-      updateBandVisual(idx, 0);
-    });
-
-    // Master volume slider listener
-    document.getElementById("volumeSlider").addEventListener("input", (e) => {
-      const val = Number(e.target.value);
-      document.getElementById("volPercent").textContent = `${Math.round(val * 100)}%`;
-      initAudioEngine();
-      if (masterGain && audioCtx) {
-        masterGain.gain.setTargetAtTime(val, audioCtx.currentTime, 0.015);
-      }
-    });
-
-    function applyPreset(name) {
-      initAudioEngine();
-      const vals = presets[name] || eqBands.map(() => 0);
-      vals.forEach((v, idx) => {
-        updateBandVisual(idx, v);
-      });
-      document.querySelectorAll(".preset-pill").forEach((pill) => {
-        const isSelected = pill.dataset.preset === name;
-        pill.classList.toggle("active", isSelected);
-        pill.classList.toggle("bg-white/25", isSelected);
-        pill.classList.toggle("border-white/60", isSelected);
-        pill.classList.toggle("bg-white/15", !isSelected);
-        pill.classList.toggle("border-white/20", !isSelected);
-      });
-      document.getElementById("eqStatusSub").textContent = `${name} • 10-Band`;
-      showToast(`EQ: ${name}`);
-    }
-
-    // Built-in harmonic ambient synthesizer
-    function stopSynth() {
-      synthNodes.forEach((node) => {
-        try {
-          if (typeof node.stop === "function") node.stop();
-          if (typeof node.disconnect === "function") node.disconnect();
-        } catch (_) {}
-      });
-      synthNodes = [];
-      clearInterval(synthTimer);
-      synthTimer = null;
-    }
-
-    function startSynth(track) {
-      stopSynth();
-      recordTrackStart(track);
-
-      if (audioCtx && eqFilters.length > 0) {
-        try {
-          const gain = audioCtx.createGain();
-          const targetGain = 0.14 * (Number(document.getElementById("volumeSlider").value) || 0.85);
-          gain.gain.setValueAtTime(0.001, audioCtx.currentTime);
-          gain.gain.exponentialRampToValueAtTime(Math.max(0.001, targetGain), audioCtx.currentTime + 0.6);
-          gain.connect(eqFilters[0]);
-
-          [track.freq, track.freq * 1.5, track.freq * 2].forEach((freq, idx) => {
-            const osc = audioCtx.createOscillator();
-            osc.type = idx === 0 ? "sine" : "triangle";
-            osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-            osc.connect(gain);
-            osc.start();
-            synthNodes.push(osc);
-          });
-          synthNodes.push(gain);
-        } catch (_) {}
-      }
-
-      updateProgressUI(synthElapsed, track.duration);
-
-      synthTimer = setInterval(() => {
-        if (!isPlaying) return;
-        synthElapsed++;
-        recordListeningSeconds(1);
-        if (synthElapsed >= track.duration) {
-          if (repeatMode === 2) {
-            synthElapsed = 0;
-            updateProgressUI(synthElapsed, track.duration);
-          } else if (repeatMode === 1 || currentIndex < tracks.length - 1 || isShuffle) {
-            nextTrack();
-          } else {
-            synthElapsed = 0;
-            stopSynth();
-            setPlayingState(false);
-            updateProgressUI(0, track.duration);
-          }
-          return;
-        }
-        updateProgressUI(synthElapsed, track.duration);
-      }, 1000);
-    }
-
-    // Load & play/pause track controls
-    function loadTrack(index, autoplay = true) {
-      if (!tracks.length || index < 0 || index >= tracks.length) return;
-      currentIndex = index;
-      const track = tracks[currentIndex];
-      stopSynth();
-      audioEl.pause();
-      synthElapsed = 0;
-      lastRecordedAudioSecond = 0;
-
-      document.getElementById("trackTitle").textContent = track.title;
-      document.getElementById("trackArtist").textContent = track.artist;
-      document.getElementById("trackFormat").textContent = track.format;
-      document.getElementById("audioBadge").textContent =
-        track.type === "file" ? "LOCAL FILE" : track.type === "stream" ? "LIVE STREAM" : "SYNTH HI-FI";
-
-      if (track.type === "synth") {
-        audioEl.removeAttribute("src");
-        updateProgressUI(0, track.duration);
-      } else {
-        if (track.type === "file") {
-          audioEl.removeAttribute("crossorigin");
-        } else {
-          audioEl.setAttribute("crossorigin", "anonymous");
-        }
-        audioEl.src = track.url;
-        audioEl.load();
-        updateProgressUI(0, audioEl.duration || 0);
-      }
-
-      renderLibrary();
-
-      if (autoplay) {
-        if (track.type === "synth") {
-          setPlayingState(true);
-          startSynth(track);
-          initAudioEngine();
-        } else {
-          initAudioEngine().then(() => {
-            recordTrackStart(track);
-            const playPromise = audioEl.play();
-            if (playPromise && typeof playPromise.then === "function") {
-              playPromise.then(() => {
-                setPlayingState(true);
-              }).catch(() => {
-                setPlayingState(false);
-                showToast("Tap play to start audio playback.");
-              });
-            } else {
-              setPlayingState(true);
-            }
-          });
-        }
-      } else {
-        setPlayingState(false);
-      }
-    }
-
-    function togglePlay() {
-      if (!tracks.length) return;
-      const track = tracks[currentIndex];
-      initAudioEngine().then(() => {
-        if (isPlaying) {
-          if (track.type === "synth") {
-            stopSynth();
-            setPlayingState(false);
-          } else {
-            audioEl.pause();
-          }
-        } else {
-          if (track.type === "synth") {
-            startSynth(track);
-            setPlayingState(true);
-          } else {
-            if (!audioEl.src || audioEl.src !== track.url) {
-              audioEl.src = track.url;
-            }
-            recordTrackStart(track);
-            audioEl.play().catch(() => {
-              setPlayingState(false);
-              showToast("Unable to play audio source. Check format or URL.");
-            });
-          }
-        }
-      });
-    }
-
-    function setPlayingState(playing) {
-      isPlaying = playing;
-      document.getElementById("playIcon").style.display = playing ? "none" : "block";
-      document.getElementById("pauseIcon").style.display = playing ? "block" : "none";
-      document.getElementById("liquidShell").classList.toggle("paused", !playing);
-      if (!playing) {
-        resetWaveformIdle();
-      }
-      renderLibrary();
-    }
-
-    function nextTrack() {
-      if (!tracks.length) return;
-      if (tracks.length === 1) {
-        loadTrack(0, isPlaying || true);
-        return;
-      }
-      let next = (currentIndex + 1) % tracks.length;
-      if (isShuffle) {
-        let candidate = Math.floor(Math.random() * tracks.length);
-        if (candidate === currentIndex) {
-          candidate = (currentIndex + 1) % tracks.length;
-        }
-        next = candidate;
-      }
-      loadTrack(next, true);
-    }
-
-    function prevTrack() {
-      if (!tracks.length) return;
-      const track = tracks[currentIndex];
-      const currentPos = track.type === "synth" ? synthElapsed : (audioEl.currentTime || 0);
-      if (currentPos > 4) {
-        seekToRatio(0);
-        return;
-      }
-      const prev = (currentIndex - 1 + tracks.length) % tracks.length;
-      loadTrack(prev, true);
-    }
-
-    function toggleShuffle() {
-      isShuffle = !isShuffle;
-      document.getElementById("shuffleBtn").classList.toggle("active-mode", isShuffle);
-      showToast(isShuffle ? "Shuffle enabled" : "Shuffle off");
-    }
-
-    function syncRepeatUi() {
-      const btn = document.getElementById("repeatBtn");
-      const badge = document.getElementById("repeatOneBadge");
-      btn.classList.toggle("active-mode", repeatMode > 0);
-      badge.classList.toggle("hidden", repeatMode !== 2);
-      audioEl.loop = repeatMode === 2;
-    }
-
-    function toggleRepeat() {
-      repeatMode = (repeatMode + 1) % 3;
-      syncRepeatUi();
-      const labels = ["Repeat off", "Repeat all", "Repeat one"];
-      showToast(labels[repeatMode]);
-    }
-
-    // Microphone recording over playing instrumentals
-    let mediaRecorder = null;
-    let micStream = null;
-    let micSourceNode = null;
-    let micHighpassFilter = null;
-    let micLowpassFilter = null;
-    let micCompressorNode = null;
-    let micMuteGainNode = null;
-    let micRecordDestNode = null;
-    let recordedChunks = [];
-    let isRecordingMic = false;
-    let recordingCount = 0;
-    let isStoppingMic = false;
-
-    function cleanupMicNodes() {
-      try {
-        if (micSourceNode) micSourceNode.disconnect();
-      } catch (_) {}
-      try {
-        if (micHighpassFilter) micHighpassFilter.disconnect();
-      } catch (_) {}
-      try {
-        if (micLowpassFilter) micLowpassFilter.disconnect();
-      } catch (_) {}
-      try {
-        if (micCompressorNode) micCompressorNode.disconnect();
-      } catch (_) {}
-      try {
-        if (micMuteGainNode) micMuteGainNode.disconnect();
-      } catch (_) {}
-      try {
-        if (micRecordDestNode) micRecordDestNode.disconnect();
-      } catch (_) {}
-
-      micSourceNode = null;
-      micHighpassFilter = null;
-      micLowpassFilter = null;
-      micCompressorNode = null;
-      micMuteGainNode = null;
-      micRecordDestNode = null;
-
-      if (micStream) {
-        micStream.getTracks().forEach((track) => track.stop());
-        micStream = null;
-      }
-    }
-
-    function updateMicButtonUi(recording) {
-      isRecordingMic = recording;
-      const btn = document.getElementById("micRecordBtn");
-      if (!btn) return;
-      btn.classList.toggle("active-mode", recording);
-      btn.title = recording ? "Tap to Stop Recording" : "Record Vocals Over Instrumental";
-      btn.setAttribute("aria-label", recording ? "Tap to Stop Microphone Recording" : "Record Microphone Over Instrumental");
-    }
-
-    function stopMicRecording() {
-      if (isStoppingMic) return;
-      isStoppingMic = true;
-
-      if (mediaRecorder && mediaRecorder.state !== "inactive") {
-        try {
-          if (typeof mediaRecorder.requestData === "function") {
-            mediaRecorder.requestData();
-          }
-          mediaRecorder.stop();
-        } catch (_) {
-          cleanupMicNodes();
-          isStoppingMic = false;
-          updateMicButtonUi(false);
-        }
-      } else {
-        cleanupMicNodes();
-        isStoppingMic = false;
-        updateMicButtonUi(false);
-      }
-    }
-
-    async function toggleMicRecording() {
-      if (isRecordingMic || (mediaRecorder && mediaRecorder.state === "recording")) {
-        stopMicRecording();
-        return;
-      }
-
-      if (isStoppingMic) {
-        return;
-      }
-
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === "undefined") {
-        showToast("Microphone recording is not supported in this browser.");
-        return;
-      }
-
-      try {
-        await initAudioEngine();
-
-        const audioConstraints = {
-          audio: {
-            echoCancellation: { ideal: true },
-            noiseSuppression: { ideal: true },
-            autoGainControl: { ideal: true },
-            channelCount: { ideal: 1 },
-            sampleRate: { ideal: 48000 }
-          }
-        };
-
-        try {
-          micStream = await navigator.mediaDevices.getUserMedia(audioConstraints);
-        } catch (_) {
-          micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        }
-
-        recordedChunks = [];
-        isStoppingMic = false;
-
-        let recorderSourceStream = micStream;
-
-        if (audioCtx && typeof audioCtx.createMediaStreamDestination === "function") {
-          try {
-            if (audioCtx.state === "suspended") {
-              await audioCtx.resume();
-            }
-
-            // Voice-focused chain:
-            // 1) 85Hz high-pass removes low rumble, hum, and thumps
-            // 2) 3800Hz low-pass tames harsh hiss outside vocal clarity range
-            // 3) Dynamics compressor evens out voice volume cleanly
-            // 4) Routed ONLY to MediaStreamDestination (never to speakers/destination) so no unwanted feedback leaks out
-            micSourceNode = audioCtx.createMediaStreamSource(micStream);
-
-            micHighpassFilter = audioCtx.createBiquadFilter();
-            micHighpassFilter.type = "highpass";
-            micHighpassFilter.frequency.setValueAtTime(85, audioCtx.currentTime);
-            micHighpassFilter.Q.setValueAtTime(0.7, audioCtx.currentTime);
-
-            micLowpassFilter = audioCtx.createBiquadFilter();
-            micLowpassFilter.type = "lowpass";
-            micLowpassFilter.frequency.setValueAtTime(3800, audioCtx.currentTime);
-            micLowpassFilter.Q.setValueAtTime(0.7, audioCtx.currentTime);
-
-            micCompressorNode = audioCtx.createDynamicsCompressor();
-            micCompressorNode.threshold.setValueAtTime(-20, audioCtx.currentTime);
-            micCompressorNode.knee.setValueAtTime(18, audioCtx.currentTime);
-            micCompressorNode.ratio.setValueAtTime(4, audioCtx.currentTime);
-            micCompressorNode.attack.setValueAtTime(0.004, audioCtx.currentTime);
-            micCompressorNode.release.setValueAtTime(0.14, audioCtx.currentTime);
-
-            micMuteGainNode = audioCtx.createGain();
-            micMuteGainNode.gain.setValueAtTime(0.0001, audioCtx.currentTime);
-
-            micRecordDestNode = audioCtx.createMediaStreamDestination();
-
-            micSourceNode.connect(micHighpassFilter);
-            micHighpassFilter.connect(micLowpassFilter);
-            micLowpassFilter.connect(micCompressorNode);
-            micCompressorNode.connect(micRecordDestNode);
-            micCompressorNode.connect(micMuteGainNode);
-            micMuteGainNode.connect(audioCtx.destination);
-
-            if (micRecordDestNode.stream && micRecordDestNode.stream.getAudioTracks().length > 0) {
-              recorderSourceStream = micRecordDestNode.stream;
-            }
-          } catch (_) {
-            recorderSourceStream = micStream;
-          }
-        }
-
-        const options = { audioBitsPerSecond: 128000 };
-        if (typeof MediaRecorder.isTypeSupported === "function") {
-          if (MediaRecorder.isTypeSupported("audio/webm;codecs=opus")) {
-            options.mimeType = "audio/webm;codecs=opus";
-          } else if (MediaRecorder.isTypeSupported("audio/webm")) {
-            options.mimeType = "audio/webm";
-          } else if (MediaRecorder.isTypeSupported("audio/mp4")) {
-            options.mimeType = "audio/mp4";
-          }
-        }
-
-        mediaRecorder = new MediaRecorder(recorderSourceStream, options);
-
-        mediaRecorder.ondataavailable = (event) => {
-          if (event.data && event.data.size > 0) {
-            recordedChunks.push(event.data);
-          }
-        };
-
-        mediaRecorder.onstop = () => {
-          const mimeType = mediaRecorder.mimeType || options.mimeType || "audio/webm";
-          cleanupMicNodes();
-          isStoppingMic = false;
-          updateMicButtonUi(false);
-
-          if (!recordedChunks.length) {
-            showToast("Recording was empty.");
-            return;
-          }
-
-          const blob = new Blob(recordedChunks, { type: mimeType });
-          const blobUrl = URL.createObjectURL(blob);
-          recordingCount += 1;
-          const activeTrack = tracks[currentIndex];
-          const baseTitle = activeTrack ? activeTrack.title : "Instrumental";
-
-          tracks.push({
-            id: `rec-${Date.now()}-${recordingCount}`,
-            title: `Voice Take ${recordingCount} (${baseTitle})`,
-            artist: "Clean Voice Recording",
-            type: "file",
-            url: blobUrl,
-            format: "VOICE TAKE",
-            removable: true
-          });
-
-          renderLibrary();
-          showToast(`Saved Voice Take ${recordingCount} to Library`);
-        };
-
-        mediaRecorder.onerror = () => {
-          cleanupMicNodes();
-          isStoppingMic = false;
-          updateMicButtonUi(false);
-          showToast("Microphone recording failed.");
-        };
-
-        // Start instrumental automatically if paused so the user can sing/speak along
-        if (!isPlaying && tracks.length) {
-          togglePlay();
-        }
-
-        mediaRecorder.start(200);
-        updateMicButtonUi(true);
-        showToast("Voice recording on — tap mic again to stop");
-      } catch (_) {
-        cleanupMicNodes();
-        updateMicButtonUi(false);
-        showToast("Microphone access denied or unavailable.");
-      }
-    }
-
-    function seekToRatio(ratio) {
-      if (!tracks.length) return;
-      const clamped = Math.max(0, Math.min(1, ratio));
-      const track = tracks[currentIndex];
-      if (track.type === "synth") {
-        synthElapsed = Math.floor(clamped * track.duration);
-        updateProgressUI(synthElapsed, track.duration);
-      } else if (audioEl.duration && !isNaN(audioEl.duration) && isFinite(audioEl.duration)) {
-        audioEl.currentTime = clamped * audioEl.duration;
-        updateProgressUI(audioEl.currentTime, audioEl.duration);
-      }
-    }
-
-    // Tap morphing orb to skip forward +15s
-    document.getElementById("orbScrub").addEventListener("click", () => {
-      if (!tracks.length) return;
-      const track = tracks[currentIndex];
-      if (track.type === "synth") {
-        synthElapsed = Math.min(track.duration, synthElapsed + 15);
-        updateProgressUI(synthElapsed, track.duration);
-      } else if (audioEl.duration && !isNaN(audioEl.duration) && isFinite(audioEl.duration)) {
-        audioEl.currentTime = Math.min(audioEl.duration, audioEl.currentTime + 15);
-        updateProgressUI(audioEl.currentTime, audioEl.duration);
-      }
-      showToast("Skipped +15s");
-    });
-
-    // Progress ring, timers, and waveform bars
-    const circumference = 502.6;
-    function formatTime(sec) {
-      if (!sec || isNaN(sec) || !isFinite(sec)) return "0:00";
-      const m = Math.floor(sec / 60);
-      const s = Math.floor(sec % 60).toString().padStart(2, "0");
-      return `${m}:${s}`;
-    }
-
-    function updateProgressUI(current, total) {
-      const hasFiniteTotal = typeof total === "number" && total > 0 && isFinite(total);
-      const ratio = hasFiniteTotal ? Math.min(1, Math.max(0, current / total)) : 0;
-      document.getElementById("progressCircle").style.strokeDashoffset = circumference - ratio * circumference;
-      document.getElementById("centerTime").textContent = formatTime(current).padStart(5, "0");
-      document.getElementById("currentTimeText").textContent = formatTime(current);
-      document.getElementById("durationTimeText").textContent = hasFiniteTotal ? formatTime(total) : "LIVE";
-
-      const bars = document.querySelectorAll(".wf-bar");
-      bars.forEach((bar, i) => {
-        bar.classList.toggle("played", i / bars.length <= ratio);
-      });
-      syncReflectionBars();
-    }
-
-    function resetWaveformIdle() {
-      const bars = document.querySelectorAll(".wf-bar");
-      bars.forEach((bar, i) => {
-        bar.style.height = `${baseBarHeights[i]}%`;
-      });
-      syncReflectionBars();
-    }
-
-    // Real <audio> element event synchronization
-    audioEl.addEventListener("play", () => {
-      setPlayingState(true);
-    });
-
-    audioEl.addEventListener("pause", () => {
-      if (tracks[currentIndex] && tracks[currentIndex].type !== "synth") {
-        setPlayingState(false);
-      }
-    });
-
-    audioEl.addEventListener("canplay", () => {
-      if (tracks[currentIndex] && tracks[currentIndex].type !== "synth") {
-        updateProgressUI(audioEl.currentTime, audioEl.duration);
-      }
-    });
-
-    audioEl.addEventListener("timeupdate", () => {
-      if (tracks[currentIndex] && tracks[currentIndex].type !== "synth") {
-        updateProgressUI(audioEl.currentTime, audioEl.duration);
-        const curSec = Math.floor(audioEl.currentTime || 0);
-        if (curSec > lastRecordedAudioSecond) {
-          const delta = curSec - lastRecordedAudioSecond;
-          lastRecordedAudioSecond = curSec;
-          recordListeningSeconds(delta);
-        }
-      }
-    });
-
-    audioEl.addEventListener("loadedmetadata", () => {
-      if (tracks[currentIndex] && tracks[currentIndex].type !== "synth") {
-        updateProgressUI(audioEl.currentTime, audioEl.duration);
-      }
-    });
-
-    audioEl.addEventListener("ended", () => {
-      if (tracks[currentIndex] && tracks[currentIndex].type === "synth") return;
-      if (repeatMode === 2) {
-        audioEl.currentTime = 0;
-        audioEl.play().catch(() => {});
-      } else if (repeatMode === 1 || currentIndex < tracks.length - 1 || isShuffle) {
-        nextTrack();
-      } else {
-        setPlayingState(false);
-        updateProgressUI(0, audioEl.duration);
-      }
-    });
-
-    audioEl.addEventListener("error", () => {
-      const track = tracks[currentIndex];
-      if (track && track.type === "synth") return;
-      setPlayingState(false);
-
-      const mediaError = audioEl.error;
-      if (track && track.type === "file") {
-        if (mediaError && mediaError.code === MediaError.MEDIA_ERR_SRC_NOT_SUPPORTED) {
-          showToast("This audio codec is not supported by your browser. Try MP3 or PCM WAV.");
-        } else {
-          showToast("Could not open that local audio file.");
-        }
-      } else {
-        showToast("Playback error: unsupported stream or CORS blocked.");
-      }
-    });
-
-    // Animate waveform bars & circular spectrum rings from live Web Audio frequency data
-    const playSpectrumCanvas = document.getElementById("playSpectrumCanvas");
-    const playSpectrumCtx = playSpectrumCanvas ? playSpectrumCanvas.getContext("2d") : null;
-    const ctrlSpectrumCanvases = Array.from(document.querySelectorAll(".ctrl-spectrum-canvas")).map((canvas) => ({
-      canvas,
-      ctx: canvas.getContext("2d"),
-      btn: canvas.parentElement ? canvas.parentElement.querySelector("button") : null
-    }));
-    const playMainBtn = document.querySelector(".play-main-btn");
-    const transportRow = document.querySelector(".transport-row");
-    const CIRCULAR_BINS = 48;
-    const CTRL_CIRCULAR_BINS = 28;
-    const WHITE_GLOW_SCALE = 0.95;
-    const CONTROLS_LIGHT_SCALE = 0.95;
-    let streakAngle = 0;
-    let outerRingAngle = 0;
-    let midRingAngle = 0;
-    let innerRingAngle = 0;
-    let cachedFreqData = null;
-    let bassRingAngle = 0;
-    let smoothedBass = 0;
-    let prevKickRaw = 0;
-    let kickImpulse = 0;
-    let smoothedKick = 0;
-    const heroBassRing = document.getElementById("heroBassRing");
-
-    function ensureCanvasSize(canvas, ctx, fallbackSize) {
-      if (!canvas || !ctx) return;
-      const rect = canvas.getBoundingClientRect();
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const targetW = Math.max(1, Math.round((rect.width || fallbackSize) * dpr));
-      const targetH = Math.max(1, Math.round((rect.height || fallbackSize) * dpr));
-      if (canvas.width !== targetW || canvas.height !== targetH) {
-        canvas.width = targetW;
-        canvas.height = targetH;
-      }
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    }
-
-    function resizePlaySpectrumCanvas() {
-      ensureCanvasSize(playSpectrumCanvas, playSpectrumCtx, 104);
-      ctrlSpectrumCanvases.forEach(({ canvas, ctx }) => ensureCanvasSize(canvas, ctx, 72));
-    }
-
-    window.addEventListener("resize", resizePlaySpectrumCanvas);
-    resizePlaySpectrumCanvas();
-
-    function boltOffsetForSpark(tSec, k) {
-      return Math.sin(tSec * 89 + k * 7.3) * 2.2;
-    }
-
-    function drawCircularSpectrumEffect({
-      ctx,
-      size,
-      baseRadius,
-      binsCount,
-      binLevels,
-      avgEnergy,
-      kickLevel,
-      tSec,
-      phaseOffset,
-      scaleFactor
-    }) {
-      const cx = size / 2;
-      const cy = size / 2;
-      ctx.clearRect(0, 0, size, size);
-
-      const kickPulse = isPlaying ? kickLevel : 0;
-      const vibAmp = (isPlaying ? 1.3 + avgEnergy * 3.4 + kickPulse * 4.6 : 0.4) * scaleFactor;
-
-      // 1) Inner clockwise rotating ring
-      ctx.save();
-      ctx.translate(cx, cy);
-      ctx.rotate(innerRingAngle + phaseOffset * 0.5 + kickPulse * 0.08);
-      ctx.beginPath();
-      const ringSegs = 36;
-      for (let s = 0; s <= ringSegs; s++) {
-        const a = (s / ringSegs) * Math.PI * 2;
-        const jitter =
-          Math.sin(tSec * 47 + s * 3.3 + phaseOffset) * vibAmp * 0.55 +
-          Math.cos(tSec * 73 - s * 5.1 + phaseOffset) * vibAmp * 0.45;
-        const r = baseRadius + kickPulse * 3.2 * scaleFactor + jitter;
-        const px = Math.cos(a) * r;
-        const py = Math.sin(a) * r;
-        if (s === 0) ctx.moveTo(px, py);
-        else ctx.lineTo(px, py);
-      }
-      ctx.closePath();
-      ctx.strokeStyle = isPlaying
-        ? `rgba(184, 241, 255, ${Math.min(1, 0.36 + avgEnergy * 0.34 + kickPulse * 0.45)})`
-        : "rgba(255, 255, 255, 0.2)";
-      ctx.lineWidth = (isPlaying ? 1.4 + kickPulse * 1.35 : 1.05) * Math.max(0.75, scaleFactor);
-      ctx.stroke();
-      ctx.restore();
-
-      // 2) Mid clockwise rotating orbital ring with live energy markers
-      ctx.save();
-      ctx.translate(cx, cy);
-      ctx.rotate(midRingAngle + phaseOffset + kickPulse * 0.12);
-      ctx.beginPath();
-      const midRadius = baseRadius + (5.8 + (isPlaying ? avgEnergy * 2.2 + kickPulse * 5.4 : 0)) * scaleFactor;
-      for (let s = 0; s <= 32; s++) {
-        const a = (s / 32) * Math.PI * 2;
-        const ripple = (isPlaying ? Math.sin(tSec * 38 + s * 4.2 + phaseOffset) * (1.1 + avgEnergy * 2.1 + kickPulse * 3.0) : Math.sin(tSec * 16 + s) * 0.3) * scaleFactor;
-        const r = midRadius + ripple;
-        const px = Math.cos(a) * r;
-        const py = Math.sin(a) * r;
-        if (s === 0) ctx.moveTo(px, py);
-        else ctx.lineTo(px, py);
-      }
-      ctx.closePath();
-      ctx.setLineDash([7 * scaleFactor, 5 * scaleFactor]);
-      ctx.strokeStyle = isPlaying
-        ? `rgba(124, 246, 255, ${Math.min(1, 0.32 + avgEnergy * 0.38 + kickPulse * 0.48)})`
-        : "rgba(255, 255, 255, 0.16)";
-      ctx.lineWidth = (1.25 + kickPulse * 1.1) * Math.max(0.75, scaleFactor);
-      ctx.stroke();
-      ctx.setLineDash([]);
-      ctx.restore();
-
-      // 3) Outer clockwise rotating halo ring
-      ctx.save();
-      ctx.translate(cx, cy);
-      ctx.rotate(outerRingAngle + phaseOffset * 0.8 + kickPulse * 0.15);
-      ctx.beginPath();
-      const outerRadius = baseRadius + (10.6 + (isPlaying ? avgEnergy * 3.1 + kickPulse * 7.5 : 0)) * scaleFactor;
-      for (let s = 0; s <= 38; s++) {
-        const a = (s / 38) * Math.PI * 2;
-        const arcPulse = (isPlaying ? Math.cos(tSec * 44 - s * 3.7 + phaseOffset) * (1.2 + avgEnergy * 2.4 + kickPulse * 3.6) : 0) * scaleFactor;
-        const r = outerRadius + arcPulse;
-        const px = Math.cos(a) * r;
-        const py = Math.sin(a) * r;
-        if (s === 0) ctx.moveTo(px, py);
-        else ctx.lineTo(px, py);
-      }
-      ctx.closePath();
-      ctx.setLineDash([3 * scaleFactor, 7 * scaleFactor]);
-      ctx.strokeStyle = isPlaying
-        ? `rgba(255, 133, 230, ${Math.min(1, 0.28 + avgEnergy * 0.38 + kickPulse * 0.45)})`
-        : "rgba(255, 255, 255, 0.14)";
-      ctx.lineWidth = (1.2 + kickPulse * 1.15) * Math.max(0.75, scaleFactor);
-      ctx.stroke();
-      ctx.setLineDash([]);
-      ctx.restore();
-
-      // 3b) Live water-vapour wisps & rotating dark-blue line-streak around outer circle
-      ctx.save();
-      ctx.translate(cx, cy);
-      const vapourPuffs = 5;
-      for (let vp = 0; vp < vapourPuffs; vp++) {
-        const vpPhase = (tSec * (isPlaying ? 0.62 + avgEnergy * 0.35 : 0.32) + vp / vapourPuffs) % 1;
-        const vpAngle = (vp / vapourPuffs) * Math.PI * 2 + Math.sin(tSec * 1.4 + vp) * 0.25;
-        const radialLift = (outerRadius + 1.5 + vpPhase * (9.5 + kickPulse * 5)) * scaleFactor;
-        const vx = Math.cos(vpAngle) * radialLift + Math.sin(tSec * 3.2 + vp * 2.1) * 1.8 * scaleFactor;
-        const vy = Math.sin(vpAngle) * radialLift - vpPhase * 3.2 * scaleFactor;
-        const vapourR = (2.4 + vpPhase * 4.2 + (isPlaying ? avgEnergy * 1.8 : 0)) * scaleFactor;
-        const vapourAlpha = (1 - vpPhase) * (isPlaying ? 0.32 + avgEnergy * 0.22 : 0.18);
-
-        const vapourGrad = ctx.createRadialGradient(vx, vy, 0.2, vx, vy, vapourR);
-        vapourGrad.addColorStop(0, `rgba(225, 250, 255, ${vapourAlpha.toFixed(3)})`);
-        vapourGrad.addColorStop(0.65, `rgba(155, 224, 255, ${(vapourAlpha * 0.55).toFixed(3)})`);
-        vapourGrad.addColorStop(1, "rgba(155, 224, 255, 0)");
-        ctx.beginPath();
-        ctx.arc(vx, vy, vapourR, 0, Math.PI * 2);
-        ctx.fillStyle = vapourGrad;
-        ctx.fill();
-      }
-
-      const darkStreakStart = -(streakAngle + phaseOffset * 0.7) * 1.15;
-      const darkStreakSpan = Math.PI * (0.48 + (isPlaying ? avgEnergy * 0.28 + kickPulse * 0.2 : 0.08));
-      const darkStreakEnd = darkStreakStart + darkStreakSpan;
-      const darkArcRadius = outerRadius + 2.2 * scaleFactor;
-      const darkGrad = ctx.createLinearGradient(
-        Math.cos(darkStreakStart) * darkArcRadius,
-        Math.sin(darkStreakStart) * darkArcRadius,
-        Math.cos(darkStreakEnd) * darkArcRadius,
-        Math.sin(darkStreakEnd) * darkArcRadius
-      );
-      darkGrad.addColorStop(0, "rgba(11, 34, 68, 0)");
-      darkGrad.addColorStop(0.45, "rgba(16, 56, 108, 0.72)");
-      darkGrad.addColorStop(0.85, "rgba(25, 86, 158, 0.92)");
-      darkGrad.addColorStop(1, "rgba(64, 148, 235, 0.96)");
-
-      ctx.beginPath();
-      const darkSteps = 20;
-      for (let ds = 0; ds <= darkSteps; ds++) {
-        const frac = ds / darkSteps;
-        const a = darkStreakStart + frac * darkStreakSpan;
-        const waveR = darkArcRadius + Math.sin(tSec * 24 + frac * 9) * (0.9 + kickPulse * 1.4) * scaleFactor;
-        const dx = Math.cos(a) * waveR;
-        const dy = Math.sin(a) * waveR;
-        if (ds === 0) ctx.moveTo(dx, dy);
-        else ctx.lineTo(dx, dy);
-      }
-      ctx.strokeStyle = darkGrad;
-      ctx.lineWidth = (isPlaying ? 2.4 + kickPulse * 1.1 : 1.9) * Math.max(0.75, scaleFactor);
-      ctx.lineCap = "round";
-      ctx.stroke();
-      ctx.restore();
-
-      // 4) Electrically vibrating radial spectrum spokes rotating clockwise
-      for (let i = 0; i < binsCount; i++) {
-        const baseTheta = (i / binsCount) * Math.PI * 2 - Math.PI / 2 + outerRingAngle * 0.65 + phaseOffset;
-        const angleJitter = isPlaying
-          ? Math.sin(tSec * 53 + i * 4.1 + phaseOffset) * 0.045 * (0.4 + avgEnergy + kickPulse * 0.8)
-          : Math.sin(tSec * 19 + i * 2.2) * 0.01;
-        const theta = baseTheta + angleJitter;
-
-        const lvl = Math.min(1, binLevels[i] + kickPulse * 0.28);
-        const electricPulse = (isPlaying
-          ? Math.abs(Math.sin(tSec * 37 + i * 2.9 + phaseOffset)) * (3.4 + kickPulse * 5.2) * lvl
-          : Math.sin(tSec * 15 + i) * 0.7) * scaleFactor;
-        const spokeLen = (isPlaying
-          ? Math.max(1.6, 2.5 + lvl * 12.5 + kickPulse * 6.5 + electricPulse)
-          : Math.max(1.0, 1.5 + lvl * 4.5 + electricPulse)) * scaleFactor;
-
-        const rStart = baseRadius + (1 + kickPulse * 2.2 + (isPlaying ? Math.sin(tSec * 61 + i * 3.7) * 1.1 : 0)) * scaleFactor;
-        const rEnd = rStart + spokeLen;
-
-        const x1 = cx + Math.cos(theta) * rStart;
-        const y1 = cy + Math.sin(theta) * rStart;
-        const x2 = cx + Math.cos(theta) * rEnd;
-        const y2 = cy + Math.sin(theta) * rEnd;
-
-        const hueMix = i / binsCount;
-        ctx.save();
-        ctx.beginPath();
-        if (isPlaying && (lvl > 0.35 || kickPulse > 0.35)) {
-          const midTheta = theta + Math.cos(tSec * 67 + i * 5.3) * (0.07 + kickPulse * 0.05);
-          const rMid = (rStart + rEnd) * 0.52;
-          const mx = cx + Math.cos(midTheta) * rMid;
-          const my = cy + Math.sin(midTheta) * rMid;
-          ctx.moveTo(x1, y1);
-          ctx.lineTo(mx, my);
-          ctx.lineTo(x2, y2);
-        } else {
-          ctx.moveTo(x1, y1);
-          ctx.lineTo(x2, y2);
-        }
-        ctx.lineCap = "round";
-        ctx.lineJoin = "miter";
-        ctx.lineWidth = (isPlaying && lvl > 0.55 ? 2.2 + kickPulse * 0.9 : 1.55) * Math.max(0.75, scaleFactor);
-        if ((lvl > 0.65 || kickPulse > 0.55) && isPlaying) {
-          ctx.strokeStyle = hueMix < 0.5 ? "#7cf6ff" : "#ff85e6";
-        } else {
-          ctx.strokeStyle = `rgba(255, 255, 255, ${Math.min(1, (isPlaying ? 0.48 + lvl * 0.45 + kickPulse * 0.3 : 0.24 + lvl * 0.25) * CONTROLS_LIGHT_SCALE)})`;
-        }
-        ctx.stroke();
-        ctx.restore();
-      }
-
-      // 5) Jagged, electrically vibrating glowing streak arc
-      const streakBaseRadius = baseRadius + (isPlaying ? 4.8 + avgEnergy * 4.2 + kickPulse * 6.8 : 3.2) * scaleFactor;
-      const arcSpan = isPlaying ? Math.PI * (0.76 + avgEnergy * 0.42 + kickPulse * 0.32) : Math.PI * 0.52;
-      const startAngle = streakAngle + phaseOffset;
-      const endAngle = startAngle + arcSpan;
-      const arcSteps = isPlaying ? 24 : 12;
-
-      let headX = cx + Math.cos(endAngle) * streakBaseRadius;
-      let headY = cy + Math.sin(endAngle) * streakBaseRadius;
-
-      const streakGrad = ctx.createLinearGradient(
-        cx + Math.cos(startAngle) * streakBaseRadius,
-        cy + Math.sin(startAngle) * streakBaseRadius,
-        headX,
-        headY
-      );
-      streakGrad.addColorStop(0, "rgba(255, 121, 227, 0)");
-      streakGrad.addColorStop(0.42, `rgba(110, 244, 255, ${(0.65 * CONTROLS_LIGHT_SCALE).toFixed(3)})`);
-      streakGrad.addColorStop(0.84, `rgba(255, 255, 255, ${(0.95 * WHITE_GLOW_SCALE * CONTROLS_LIGHT_SCALE).toFixed(3)})`);
-      streakGrad.addColorStop(1, `rgba(255, 255, 255, ${(WHITE_GLOW_SCALE * CONTROLS_LIGHT_SCALE).toFixed(3)})`);
-
-      ctx.save();
-      ctx.beginPath();
-      for (let step = 0; step <= arcSteps; step++) {
-        const frac = step / arcSteps;
-        const ang = startAngle + frac * arcSpan;
-        const tipWeight = Math.sin(frac * Math.PI);
-        const boltJitter = (isPlaying
-          ? (Math.sin(tSec * 79 + step * 4.7 + phaseOffset) * (2.6 + kickPulse * 3.4) + Math.cos(tSec * 103 - step * 6.1) * (1.8 + kickPulse * 2.4)) * (0.35 + tipWeight * 0.85) * (0.6 + avgEnergy + kickPulse * 0.5)
-          : Math.sin(tSec * 23 + step * 3.1) * 0.65 * tipWeight) * scaleFactor;
-        const r = streakBaseRadius + boltJitter;
-        const px = cx + Math.cos(ang) * r;
-        const py = cy + Math.sin(ang) * r;
-        if (step === 0) ctx.moveTo(px, py);
-        else ctx.lineTo(px, py);
-        if (step === arcSteps) {
-          headX = px;
-          headY = py;
-        }
-      }
-      ctx.strokeStyle = streakGrad;
-      ctx.lineWidth = (isPlaying ? 2.9 + kickPulse * 1.4 : 2.0) * Math.max(0.75, scaleFactor);
-      ctx.lineCap = "round";
-      ctx.lineJoin = "miter";
-      ctx.stroke();
-
-      // Crackling electric micro-sparks around the streak when playing
-      if (isPlaying) {
-        const sparkCount = kickPulse > 0.45 ? 5 : 3;
-        for (let k = 0; k < sparkCount; k++) {
-          const sparkPhase = (tSec * 17 + k * 0.37) % 1;
-          const sparkAng = startAngle + sparkPhase * arcSpan;
-          const sparkDir = (k % 2 === 0 ? 1 : -1) * (4 + avgEnergy * 7 + kickPulse * 8) * scaleFactor;
-          const sx1 = cx + Math.cos(sparkAng) * (streakBaseRadius + boltOffsetForSpark(tSec, k) * scaleFactor);
-          const sy1 = cy + Math.sin(sparkAng) * (streakBaseRadius + boltOffsetForSpark(tSec, k) * scaleFactor);
-          const sx2 = cx + Math.cos(sparkAng + Math.sin(tSec * 59 + k) * 0.14) * (streakBaseRadius + sparkDir);
-          const sy2 = cy + Math.sin(sparkAng + Math.sin(tSec * 59 + k) * 0.14) * (streakBaseRadius + sparkDir);
-
-          ctx.beginPath();
-          ctx.moveTo(sx1, sy1);
-          ctx.lineTo(sx2, sy2);
-          ctx.strokeStyle = k % 2 === 0 ? "rgba(124, 246, 255, 0.85)" : "rgba(255, 133, 230, 0.8)";
-          ctx.lineWidth = 1.2 * Math.max(0.75, scaleFactor);
-          ctx.stroke();
-        }
-      }
-
-      // Bright vibrating spark tip at the front of the streak
-      ctx.beginPath();
-      ctx.arc(headX, headY, (isPlaying ? 2.7 + avgEnergy * 1.5 + kickPulse * 1.8 : 1.9) * Math.max(0.75, scaleFactor), 0, Math.PI * 2);
-      ctx.fillStyle = `rgba(255, 255, 255, ${(WHITE_GLOW_SCALE * CONTROLS_LIGHT_SCALE).toFixed(3)})`;
-      ctx.fill();
-      ctx.restore();
-    }
-
-    function applyKickToControlButtons(kickLevel, nowMs) {
-      const activeKick = isPlaying ? kickLevel : 0;
-
-      if (playMainBtn) {
-        const hoverBoost = playMainBtn.matches(":hover") ? 0.06 : 0;
-        const playScale = 1 + activeKick * 0.13 + hoverBoost;
-        playMainBtn.style.setProperty("--kick-energy", activeKick.toFixed(3));
-        playMainBtn.style.transform = `scale(${playScale.toFixed(4)})`;
-        playMainBtn.classList.toggle("kick-hit", activeKick > 0.18);
-      }
-
-      ctrlSpectrumCanvases.forEach(({ btn }, idx) => {
-        if (!btn) return;
-        const stagger = 0.86 + (idx % 2) * 0.16 + Math.sin(nowMs * 0.02 + idx) * 0.06;
-        const btnKick = Math.max(0, Math.min(1, activeKick * stagger));
-        const hoverBoost = btn.matches(":hover") ? 0.05 : 0;
-        const btnScale = 1 + btnKick * 0.11 + hoverBoost;
-        btn.style.setProperty("--kick-energy", btnKick.toFixed(3));
-        btn.style.transform = `scale(${btnScale.toFixed(4)})`;
-        btn.classList.toggle("kick-hit", btnKick > 0.18);
-      });
-    }
-
-    function renderCircularPlaySpectrum(nowMs) {
-      resizePlaySpectrumCanvas();
-
-      const tSec = nowMs * 0.001;
-      streakAngle += isPlaying ? 0.055 + smoothedKick * 0.08 : 0.014;
-      outerRingAngle += isPlaying ? 0.022 + smoothedKick * 0.04 : 0.006;
-      midRingAngle += isPlaying ? 0.036 + smoothedKick * 0.055 : 0.01;
-      innerRingAngle += isPlaying ? 0.015 + smoothedKick * 0.03 : 0.004;
-
-      let energySum = 0;
-      const binLevels = new Float32Array(CIRCULAR_BINS);
-
-      if (isPlaying && analyser && audioCtx && audioCtx.state === "running") {
-        if (!cachedFreqData || cachedFreqData.length !== analyser.frequencyBinCount) {
-          cachedFreqData = new Uint8Array(analyser.frequencyBinCount);
-        }
-        analyser.getByteFrequencyData(cachedFreqData);
-        const usableBins = Math.max(1, Math.floor(cachedFreqData.length * 0.82));
-        for (let i = 0; i < CIRCULAR_BINS; i++) {
-          const srcIdx = Math.min(usableBins - 1, Math.floor((i / CIRCULAR_BINS) * usableBins));
-          const lvl = (cachedFreqData[srcIdx] || 0) / 255;
-          binLevels[i] = lvl;
-          energySum += lvl;
-        }
-      } else if (isPlaying) {
-        for (let i = 0; i < CIRCULAR_BINS; i++) {
-          const buzz = Math.sin(tSec * 29 + i * 2.7) * 0.5 + 0.5;
-          const wave = Math.sin(tSec * 6.5 + i * 0.45) * 0.5 + 0.5;
-          const lvl = 0.25 + (wave * 0.6 + buzz * 0.4) * 0.58 + smoothedKick * 0.22;
-          binLevels[i] = Math.min(1, lvl);
-          energySum += binLevels[i];
-        }
-      } else {
-        for (let i = 0; i < CIRCULAR_BINS; i++) {
-          const microHum = Math.sin(tSec * 14 + i * 1.9) * 0.5 + 0.5;
-          binLevels[i] = 0.07 + microHum * 0.14;
-        }
-      }
-
-      const avgEnergy = energySum / CIRCULAR_BINS;
-
-      if (playSpectrumCanvas && playSpectrumCtx) {
-        drawCircularSpectrumEffect({
-          ctx: playSpectrumCtx,
-          size: 96,
-          baseRadius: 33.8,
-          binsCount: CIRCULAR_BINS,
-          binLevels,
-          avgEnergy,
-          kickLevel: smoothedKick,
-          tSec,
-          phaseOffset: 0,
-          scaleFactor: 0.94
-        });
-      }
-
-      ctrlSpectrumCanvases.forEach(({ ctx }, idx) => {
-        if (!ctx) return;
-        const subLevels = new Float32Array(CTRL_CIRCULAR_BINS);
-        for (let j = 0; j < CTRL_CIRCULAR_BINS; j++) {
-          const mappedIdx = (j * 2 + idx * 5) % CIRCULAR_BINS;
-          subLevels[j] = binLevels[mappedIdx];
-        }
-        drawCircularSpectrumEffect({
-          ctx,
-          size: 72,
-          baseRadius: 23.2,
-          binsCount: CTRL_CIRCULAR_BINS,
-          binLevels: subLevels,
-          avgEnergy,
-          kickLevel: smoothedKick,
-          tSec,
-          phaseOffset: idx * 1.15,
-          scaleFactor: 0.68
-        });
-      });
-
-      applyKickToControlButtons(smoothedKick, nowMs);
-
-      if (transportRow) {
-        const smokeSpeed = isPlaying ? 0.0024 + smoothedBass * 0.0032 + smoothedKick * 0.0022 : 0.0011;
-        const ampX = isPlaying ? 14 + smoothedBass * 10 + smoothedKick * 6 : 8;
-        const ampY = isPlaying ? 6 + smoothedBass * 5 + smoothedKick * 4 : 3.5;
-        const sx = Math.sin(nowMs * smokeSpeed) * ampX;
-        const sy = Math.cos(nowMs * smokeSpeed * 1.37) * ampY;
-        transportRow.style.setProperty("--smoke-x", `${sx.toFixed(2)}px`);
-        transportRow.style.setProperty("--smoke-y", `${sy.toFixed(2)}px`);
-      }
-    }
-
-    function animateVisualizer(nowMs = performance.now()) {
-      requestAnimationFrame(animateVisualizer);
-
-      let bassEnergy = 0;
-      let rawKick = 0;
-      if (isPlaying && analyser && audioCtx && audioCtx.state === "running") {
-        if (!cachedFreqData || cachedFreqData.length !== analyser.frequencyBinCount) {
-          cachedFreqData = new Uint8Array(analyser.frequencyBinCount);
-        }
-        analyser.getByteFrequencyData(cachedFreqData);
-        const bassBinCount = Math.max(2, Math.floor(cachedFreqData.length * 0.16));
-        const kickBinCount = Math.max(2, Math.min(bassBinCount, Math.floor(cachedFreqData.length * 0.08)));
-        let bassSum = 0;
-        let kickSum = 0;
-        for (let b = 0; b < bassBinCount; b++) {
-          const val = cachedFreqData[b] || 0;
-          bassSum += val;
-          if (b < kickBinCount) kickSum += val;
-        }
-        bassEnergy = Math.min(1, (bassSum / (bassBinCount * 255)) * 1.45);
-        rawKick = Math.min(1, (kickSum / (kickBinCount * 255)) * 1.65);
-      } else if (isPlaying) {
-        const tBass = nowMs * 0.001;
-        const kick = Math.pow(Math.max(0, Math.sin(tBass * 9.5)), 3);
-        const sub = Math.sin(tBass * 19) * 0.22 + 0.22;
-        bassEnergy = Math.min(1, kick * 0.78 + sub);
-        rawKick = Math.min(1, kick * 0.95);
-      }
-
-      // Transient kick detector: spikes when low-end rises sharply and decays fast
-      const kickDelta = Math.max(0, rawKick - prevKickRaw);
-      prevKickRaw = rawKick;
-      if (kickDelta > 0.055) {
-        kickImpulse = Math.min(1, kickImpulse + kickDelta * 3.4);
-      } else {
-        kickImpulse *= 0.82;
-      }
-      const targetKick = Math.min(1, Math.max(kickImpulse, rawKick * 0.68));
-      const kickRate = targetKick > smoothedKick ? 0.65 : 0.22;
-      smoothedKick += (targetKick - smoothedKick) * kickRate;
-
-      // Rapid attack, crisp release so bass hits snap cleanly without looking chaotic
-      const smoothRate = bassEnergy > smoothedBass ? 0.42 : 0.18;
-      smoothedBass += (bassEnergy - smoothedBass) * smoothRate;
-
-      renderCircularPlaySpectrum(nowMs);
-
-      bassRingAngle += isPlaying ? 0.018 + smoothedBass * 0.14 + smoothedKick * 0.08 : 0.005;
-      if (heroBassRing) {
-        const ringScale = isPlaying ? 1 + smoothedBass * 0.11 + smoothedKick * 0.06 : 1 + Math.sin(nowMs * 0.0025) * 0.012;
-        const glowAlpha = isPlaying ? 0.28 + smoothedBass * 0.52 + smoothedKick * 0.2 : 0.2;
-        heroBassRing.style.transform = `rotate(${bassRingAngle}rad) scale(${ringScale.toFixed(4)})`;
-        heroBassRing.style.borderColor = isPlaying
-          ? `rgba(184, 241, 255, ${Math.min(1, 0.5 + smoothedBass * 0.45 + smoothedKick * 0.25).toFixed(2)})`
-          : "rgba(217, 248, 255, 0.45)";
-        heroBassRing.style.boxShadow = `0 0 ${Math.round(12 + smoothedBass * 18 + smoothedKick * 14)}px rgba(110, 244, 255, ${glowAlpha.toFixed(2)}), inset 0 0 ${Math.round(8 + smoothedBass * 10)}px rgba(255, 255, 255, ${(0.18 + smoothedBass * 0.3).toFixed(2)})`;
-      }
-
-      const centerTimeEl = document.getElementById("centerTime");
-      if (centerTimeEl) {
-        const vapourLift = (-2.5 - Math.sin(nowMs * 0.0022) * 1.8 - (isPlaying ? smoothedBass * 2.2 : 0)).toFixed(2);
-        const vapourSpread = Math.round(10 + (isPlaying ? smoothedBass * 10 + smoothedKick * 6 : 3));
-        const darkStreakAngle = Math.round(((nowMs * 0.09) % 360 + 360) % 360);
-        centerTimeEl.style.textShadow = `
-          0 ${vapourLift}px ${vapourSpread}px rgba(210, 248, 255, ${(isPlaying ? 0.52 + smoothedBass * 0.28 : 0.34).toFixed(2)}),
-          ${Math.round(Math.cos((darkStreakAngle * Math.PI) / 180) * 3)}px ${Math.round(Math.sin((darkStreakAngle * Math.PI) / 180) * 3)}px 9px rgba(14, 54, 108, 0.85)
-        `;
-      }
-
-      if (!isPlaying) return;
-
-      const bars = document.querySelectorAll(".wf-bar");
-      if (analyser && audioCtx && audioCtx.state === "running") {
-        const data = cachedFreqData || new Uint8Array(analyser.frequencyBinCount);
-        bars.forEach((bar, i) => {
-          const binVal = data[i % data.length] || 0;
-          const kickLift = i < 10 ? smoothedKick * 28 : smoothedKick * 10;
-          const pct = Math.max(16, Math.min(100, (binVal / 255) * 100 + kickLift));
-          bar.style.height = `${pct}%`;
-        });
-      } else {
-        const t = nowMs * 0.004;
-        bars.forEach((bar, i) => {
-          const wave = Math.sin(t + i * 0.38) * 0.5 + 0.5;
-          const kickLift = i < 10 ? smoothedKick * 30 : smoothedKick * 12;
-          const pct = Math.max(18, Math.min(96, baseBarHeights[i] * 0.65 + wave * 35 + kickLift));
-          bar.style.height = `${pct}%`;
-        });
-      }
-      syncReflectionBars();
-    }
-    animateVisualizer();
-
-    // Handle local audio file imports.
-// Explicitly supports common MP3/WAV/etc. extensions instead of relying only
-// on the browser's generic audio/* MIME classification (important on iPhone/iPad).
-const audioFileInput = document.getElementById("audioFileInput");
-const SUPPORTED_AUDIO_EXTENSIONS = new Set([
-  "mp3", "wav", "wave", "m4a", "aac", "flac", "ogg", "oga", "opus"
-]);
-
-function triggerFileImport() {
-  if (!audioFileInput) return;
-  try {
-    audioFileInput.value = "";
-  } catch (_) {}
-  audioFileInput.click();
+// --- 1. INDEXEDDB STORAGE ENGINE (Stores MP3 & WAV Blobs permanently) ---
+const DB_NAME = "SereneAudioStorage";
+const DB_VERSION = 1;
+const STORE_NAME = "tracks";
+let db;
+function initDB() {
+return new Promise((resolve, reject) => {
+const request = indexedDB.open(DB_NAME, DB_VERSION);
+request.onupgradeneeded = (e) => {
+const database = e.target.result;
+if (!database.objectStoreNames.contains(STORE_NAME)) {
+database.createObjectStore(STORE_NAME, { keyPath: "id", autoIncrement: true });
 }
-
-audioFileInput.addEventListener("change", (e) => {
-  const selected = Array.from(e.target.files || []);
-  if (!selected.length) return;
-
-  const validFiles = selected.filter((file) => {
-    const name = String(file.name || "");
-    const ext = name.includes(".")
-      ? name.split(".").pop().toLowerCase()
-      : "";
-    return SUPPORTED_AUDIO_EXTENSIONS.has(ext) ||
-      String(file.type || "").toLowerCase().startsWith("audio/");
-  });
-
-  if (!validFiles.length) {
-    showToast("Choose an MP3, WAV, M4A, AAC, FLAC, OGG or OPUS file.");
-    e.target.value = "";
-    return;
-  }
-
-  const startIdx = tracks.length;
-  const importBatchId = Date.now();
-
-  validFiles.forEach((file, offset) => {
-    const name = String(file.name || "").trim();
-    const cleanName = name.replace(/\.[^/.]+$/, "") || "Imported Track";
-    const ext = (name.split(".").pop() || "AUDIO").toUpperCase();
-    const blobUrl = URL.createObjectURL(file);
-
-    tracks.push({
-      id: `file-${importBatchId}-${offset}`,
-      title: cleanName,
-      artist: "Local Device",
-      type: "file",
-      url: blobUrl,
-      format: `${ext} Audio`,
-      removable: true,
-      fileType: file.type || "audio/*",
-      fileSize: file.size || 0
-    });
-  });
-
-  e.target.value = "";
-
-  // Keep local blob playback independent of remote CORS requirements.
-  audioEl.removeAttribute("crossorigin");
-
-  loadTrack(startIdx, true);
-  switchTab("player");
-
-  const skipped = selected.length - validFiles.length;
-  showToast(
-    `Imported ${validFiles.length} track${validFiles.length > 1 ? "s" : ""}` +
-    (skipped ? ` • ${skipped} skipped` : "")
-  );
+};
+request.onsuccess = (e) => {
+db = e.target.result;
+resolve(db);
+};
+request.onerror = (e) => reject(e.target.error);
 });
-
-    // Handle direct audio stream URL submission
-    document.getElementById("streamForm").addEventListener("submit", (e) => {
-      e.preventDefault();
-      const input = document.getElementById("streamUrlInput");
-      const rawUrl = input.value.trim();
-      if (!rawUrl) {
-        showToast("Enter a direct audio URL first.");
-        return;
-      }
-
-      try {
-        const parsed = new URL(rawUrl);
-        if (!["http:", "https:"].includes(parsed.protocol)) {
-          showToast("Use an http:// or https:// stream URL.");
-          return;
-        }
-        const pathParts = parsed.pathname.split("/").filter(Boolean);
-        const lastPart = pathParts.length ? decodeURIComponent(pathParts[pathParts.length - 1]) : "Remote Stream";
-        const cleanTitle = lastPart.replace(/\.[^/.]+$/, "") || "Remote Audio Stream";
-        const ext = (lastPart.includes(".") ? lastPart.split(".").pop() : "STREAM").toUpperCase();
-
-        tracks.push({
-          id: `stream-${Date.now()}`,
-          title: cleanTitle,
-          artist: parsed.hostname,
-          type: "stream",
-          url: parsed.href,
-          format: `${ext} Stream`,
-          removable: true
-        });
-
-        audioEl.setAttribute("crossorigin", "anonymous");
-
-        input.value = "";
-        loadTrack(tracks.length - 1, true);
-        switchTab("player");
-        showToast(`Streaming ${cleanTitle}`);
-      } catch (_) {
-        showToast("Please enter a valid audio URL.");
-      }
-    });
-
-    // Remove imported/streamed track from library cleanly
-    function removeTrack(idx, event) {
-      if (event) event.stopPropagation();
-      const target = tracks[idx];
-      if (!target || !target.removable) return;
-
-      if (target.type === "file" && target.url) {
-        try {
-          URL.revokeObjectURL(target.url);
-        } catch (_) {}
-      }
-
-      const wasCurrent = idx === currentIndex;
-      const wasPlaying = isPlaying;
-      tracks.splice(idx, 1);
-
-      if (!tracks.length) {
-        stopSynth();
-        audioEl.pause();
-        currentIndex = 0;
-        setPlayingState(false);
-        renderLibrary();
-        return;
-      }
-
-      if (wasCurrent) {
-        const nextIdx = Math.min(idx, tracks.length - 1);
-        loadTrack(nextIdx, wasPlaying);
-      } else {
-        if (idx < currentIndex) {
-          currentIndex -= 1;
-        }
-        renderLibrary();
-      }
-      showToast(`Removed "${target.title}"`);
-    }
-
-    // Render library tracks and handle tab navigation
-    function renderLibrary() {
-      const list = document.getElementById("libraryList");
-      const clearBtn = document.getElementById("clearSongSearchBtn");
-      const query = songSearchQuery.trim().toLowerCase();
-      if (clearBtn) {
-        clearBtn.classList.toggle("hidden", !query);
-      }
-
-      list.innerHTML = "";
-      const filtered = tracks
-        .map((t, idx) => ({ t, idx }))
-        .filter(({ t }) => {
-          if (!query) return true;
-          const haystack = `${t.title} ${t.artist} ${t.format}`.toLowerCase();
-          return haystack.includes(query);
-        });
-
-      if (!filtered.length) {
-        const emptyRow = document.createElement("div");
-        emptyRow.className = "glass-surface px-4 py-5 text-center text-xs sm:text-sm text-white/75";
-        emptyRow.textContent = `No stored songs match "${songSearchQuery.trim()}".`;
-        list.appendChild(emptyRow);
-        return;
-      }
-
-      filtered.forEach(({ t, idx }) => {
-        const active = idx === currentIndex;
-        const row = document.createElement("div");
-        row.className = `glass-surface px-4 py-3 flex items-center justify-between gap-2 cursor-pointer transition ${
-          active ? "border-[#b8f1ff] bg-white/25" : "hover:bg-white/20"
-        }`;
-
-        const infoDiv = document.createElement("div");
-        infoDiv.className = "min-w-0 flex-1";
-        infoDiv.innerHTML = `
-          <div class="text-sm font-semibold truncate">${t.title}</div>
-          <div class="text-xs text-white/75 truncate">${t.artist} • ${t.format}</div>
-        `;
-
-        const rightDiv = document.createElement("div");
-        rightDiv.className = "flex items-center gap-2 shrink-0";
-
-        const statusSpan = document.createElement("span");
-        statusSpan.className = "text-xs font-semibold text-[#b8f1ff]";
-        statusSpan.textContent = active && isPlaying ? "Playing" : "Play";
-        rightDiv.appendChild(statusSpan);
-
-        if (t.removable) {
-          const removeBtn = document.createElement("button");
-          removeBtn.type = "button";
-          removeBtn.className = "w-7 h-7 rounded-full bg-white/10 hover:bg-white/25 border border-white/25 flex items-center justify-center text-xs text-white/85 cursor-pointer";
-          removeBtn.setAttribute("aria-label", `Remove ${t.title}`);
-          removeBtn.title = "Remove track";
-          removeBtn.textContent = "×";
-          removeBtn.addEventListener("click", (ev) => removeTrack(idx, ev));
-          rightDiv.appendChild(removeBtn);
-        }
-
-        row.appendChild(infoDiv);
-        row.appendChild(rightDiv);
-        row.onclick = () => {
-          loadTrack(idx, true);
-          switchTab("player");
-        };
-        list.appendChild(row);
-      });
-    }
-
-    function openSongSearch() {
-      switchTab("library");
-      document.querySelectorAll(".nav-item").forEach((nav) => {
-        nav.classList.toggle("active", nav.dataset.tab === "search");
-      });
-      const input = document.getElementById("songSearchInput");
-      if (input) {
-        input.focus();
-        input.scrollIntoView({ behavior: "smooth", block: "nearest" });
-      }
-    }
-
-    function clearSongSearch() {
-      songSearchQuery = "";
-      const input = document.getElementById("songSearchInput");
-      if (input) {
-        input.value = "";
-        input.focus();
-      }
-      renderLibrary();
-    }
-
-    document.getElementById("songSearchInput").addEventListener("input", (e) => {
-      songSearchQuery = e.target.value || "";
-      renderLibrary();
-    });
-
-    function switchTab(tabName) {
-      document.querySelectorAll(".nav-item").forEach((nav) => {
-        nav.classList.toggle("active", nav.dataset.tab === tabName);
-      });
-      document.querySelectorAll(".tab-view").forEach((view) => {
-        view.classList.toggle("active", view.id === `view-${tabName}`);
-      });
-    }
-
-    // Listening Insights state & live playback tracking
-    const INSIGHTS_STORAGE_KEY = "serene_weekly_music_stats_v1";
-
-    function createDefaultWeeklyStats() {
-      return [
-        { day: "Mon", plays: 0, mins: 0, topTrack: "None yet" },
-        { day: "Tue", plays: 0, mins: 0, topTrack: "None yet" },
-        { day: "Wed", plays: 0, mins: 0, topTrack: "None yet" },
-        { day: "Thu", plays: 0, mins: 0, topTrack: "None yet" },
-        { day: "Fri", plays: 0, mins: 0, topTrack: "None yet" },
-        { day: "Sat", plays: 0, mins: 0, topTrack: "None yet" },
-        { day: "Sun", plays: 0, mins: 0, topTrack: "None yet" }
-      ];
-    }
-
-    function loadWeeklyMusicStats() {
-      const defaults = createDefaultWeeklyStats();
-      try {
-        const raw = localStorage.getItem(INSIGHTS_STORAGE_KEY);
-        if (!raw) return defaults;
-        const parsed = JSON.parse(raw);
-        if (!Array.isArray(parsed) || parsed.length !== 7) return defaults;
-        return defaults.map((def, idx) => {
-          const item = parsed[idx] || {};
-          return {
-            day: def.day,
-            plays: Math.max(0, Number(item.plays) || 0),
-            mins: Math.max(0, Number(item.mins) || 0),
-            topTrack: typeof item.topTrack === "string" && item.topTrack.trim() ? item.topTrack : def.topTrack
-          };
-        });
-      } catch (_) {
-        return defaults;
-      }
-    }
-
-    function saveWeeklyMusicStats() {
-      try {
-        localStorage.setItem(INSIGHTS_STORAGE_KEY, JSON.stringify(weeklyMusicStats));
-      } catch (_) {}
-    }
-
-    const weeklyMusicStats = loadWeeklyMusicStats();
-
-    let lastRecordedAudioSecond = 0;
-    let listeningSecondRemainder = 0;
-
-    function getCurrentDayIndex() {
-      // Map JS Sunday (0) .. Saturday (6) to Monday (0) .. Sunday (6)
-      const jsDay = new Date().getDay();
-      return jsDay === 0 ? 6 : jsDay - 1;
-    }
-
-    function recordTrackStart(track) {
-      if (!track) return;
-      const dayEntry = weeklyMusicStats[getCurrentDayIndex()];
-      if (!dayEntry) return;
-      dayEntry.plays += 1;
-      dayEntry.topTrack = track.title;
-      saveWeeklyMusicStats();
-      renderListeningInsights(weeklyMusicStats);
-    }
-
-    function recordListeningSeconds(seconds) {
-      if (!seconds || seconds <= 0) return;
-      listeningSecondRemainder += seconds;
-      const wholeMins = Math.floor(listeningSecondRemainder / 60);
-      if (wholeMins > 0) {
-        listeningSecondRemainder -= wholeMins * 60;
-        const dayEntry = weeklyMusicStats[getCurrentDayIndex()];
-        if (dayEntry) {
-          dayEntry.mins += wholeMins;
-          saveWeeklyMusicStats();
-          renderListeningInsights(weeklyMusicStats);
-        }
-      }
-    }
-
-    function renderListeningInsights(data) {
-      const svgWidth = 300;
-      const svgHeight = 95;
-      const padX = 18;
-      const maxPlays = Math.max(...data.map((d) => d.plays), 1);
-
-      const totalPlays = data.reduce((sum, d) => sum + d.plays, 0);
-      const totalHours = (data.reduce((sum, d) => sum + d.mins, 0) / 60).toFixed(1);
-      const activeDays = data.filter((d) => d.plays > 0).length;
-
-      document.getElementById("totalPlaysVal").textContent = totalPlays;
-      document.getElementById("totalHoursVal").textContent = `${totalHours}h`;
-      document.getElementById("streakVal").textContent = `${activeDays}d`;
-
-      const barsGroup = document.getElementById("pillBarsGroup");
-      const nodesGroup = document.getElementById("nodesGroup");
-      const labelsRow = document.getElementById("dayLabelsRow");
-      const tooltip = document.getElementById("chartTooltip");
-
-      if (!barsGroup || !nodesGroup || !labelsRow) return;
-
-      barsGroup.innerHTML = "";
-      nodesGroup.innerHTML = "";
-      labelsRow.innerHTML = "";
-
-      const points = data.map((item, idx) => {
-        const x = padX + (idx * (svgWidth - padX * 2)) / Math.max(1, data.length - 1);
-        const ratio = item.plays / maxPlays;
-        const y = svgHeight - 14 - ratio * 62;
-        return { x, y, ...item };
-      });
-
-      points.forEach((pt, idx) => {
-        const barWidth = 16;
-        const barHeight = Math.max(18, svgHeight - pt.y + 8);
-        const barX = pt.x - barWidth / 2;
-        const barY = svgHeight - barHeight;
-
-        const barGroup = document.createElementNS("http://www.w3.org/2000/svg", "g");
-
-        const rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
-        rect.setAttribute("x", barX);
-        rect.setAttribute("y", barY);
-        rect.setAttribute("width", barWidth);
-        rect.setAttribute("height", barHeight);
-        rect.setAttribute("rx", 8);
-        rect.setAttribute("fill", "rgba(255, 255, 255, 0.10)");
-        rect.setAttribute("stroke", "rgba(255, 255, 255, 0.22)");
-        rect.setAttribute("stroke-width", "0.8");
-        barGroup.appendChild(rect);
-
-        const liquidHeight = Math.max(10, barHeight * (0.48 + (pt.plays / maxPlays) * 0.42));
-        const liquidTopY = svgHeight - liquidHeight;
-
-        const clipId = `boxplotLiquidClip-${idx}`;
-        const clipPath = document.createElementNS("http://www.w3.org/2000/svg", "clipPath");
-        clipPath.setAttribute("id", clipId);
-        const clipRect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
-        clipRect.setAttribute("x", barX + 1.2);
-        clipRect.setAttribute("y", barY + 1.2);
-        clipRect.setAttribute("width", Math.max(4, barWidth - 2.4));
-        clipRect.setAttribute("height", Math.max(6, barHeight - 2.4));
-        clipRect.setAttribute("rx", 6.5);
-        clipPath.appendChild(clipRect);
-        barGroup.appendChild(clipPath);
-
-        const liquidClipGroup = document.createElementNS("http://www.w3.org/2000/svg", "g");
-        liquidClipGroup.setAttribute("clip-path", `url(#${clipId})`);
-
-        const liquidWavePath = document.createElementNS("http://www.w3.org/2000/svg", "path");
-        liquidWavePath.setAttribute("fill", "url(#liquidBodyGrad)");
-        liquidWavePath.setAttribute("class", "boxplot-liquid-wave");
-        liquidWavePath.dataset.barX = String(barX);
-        liquidWavePath.dataset.barWidth = String(barWidth);
-        liquidWavePath.dataset.baseTopY = String(liquidTopY);
-        liquidWavePath.dataset.svgHeight = String(svgHeight);
-        liquidWavePath.dataset.phase = String(idx * 1.15);
-        liquidWavePath.dataset.energyRatio = String(pt.plays / maxPlays);
-        liquidClipGroup.appendChild(liquidWavePath);
-
-        const surfaceLine = document.createElementNS("http://www.w3.org/2000/svg", "path");
-        surfaceLine.setAttribute("fill", "none");
-        surfaceLine.setAttribute("stroke", "rgba(255, 255, 255, 0.88)");
-        surfaceLine.setAttribute("stroke-width", "1.3");
-        surfaceLine.setAttribute("stroke-linecap", "round");
-        surfaceLine.setAttribute("class", "boxplot-liquid-surface");
-        surfaceLine.dataset.barX = String(barX);
-        surfaceLine.dataset.barWidth = String(barWidth);
-        surfaceLine.dataset.baseTopY = String(liquidTopY);
-        surfaceLine.dataset.phase = String(idx * 1.15);
-        surfaceLine.dataset.energyRatio = String(pt.plays / maxPlays);
-        liquidClipGroup.appendChild(surfaceLine);
-
-        barGroup.appendChild(liquidClipGroup);
-        barsGroup.appendChild(barGroup);
-
-        const lbl = document.createElement("span");
-        lbl.textContent = pt.day;
-        if (pt.plays === maxPlays && totalPlays > 0) lbl.classList.add("active-day");
-        labelsRow.appendChild(lbl);
-      });
-
-      animateBoxplotLiquids(performance.now());
-
-      let lineD = `M ${points[0].x} ${points[0].y}`;
-      for (let i = 0; i < points.length - 1; i++) {
-        const curr = points[i];
-        const next = points[i + 1];
-        const midX = (curr.x + next.x) / 2;
-        lineD += ` C ${midX} ${curr.y}, ${midX} ${next.y}, ${next.x} ${next.y}`;
-      }
-
-      const areaD = `${lineD} L ${points[points.length - 1].x} ${svgHeight} L ${points[0].x} ${svgHeight} Z`;
-      document.getElementById("linePath").setAttribute("d", lineD);
-      document.getElementById("areaPath").setAttribute("d", areaD);
-
-      points.forEach((pt) => {
-        const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
-        circle.setAttribute("cx", pt.x);
-        circle.setAttribute("cy", pt.y);
-        circle.setAttribute("r", pt.plays === maxPlays && totalPlays > 0 ? 4.5 : 3.5);
-        circle.setAttribute("fill", pt.plays === maxPlays && totalPlays > 0 ? "#ffffff" : "#d9f9ff");
-        circle.classList.add("svg-node");
-
-        const showTip = () => {
-          const hrs = Math.floor(pt.mins / 60);
-          const remMins = pt.mins % 60;
-          const timeStr = hrs > 0 ? `${hrs}h ${remMins}m` : `${remMins}m`;
-          tooltip.textContent = `${pt.day}: ${pt.plays} plays (${timeStr}) • ${pt.topTrack}`;
-          tooltip.classList.add("visible");
-        };
-
-        circle.addEventListener("mouseenter", showTip);
-        circle.addEventListener("click", showTip);
-        circle.addEventListener("mouseleave", () => tooltip.classList.remove("visible"));
-        nodesGroup.appendChild(circle);
-      });
-    }
-
-    // Live animated background canvas
-    const liveBgCanvas = document.getElementById("liveBgCanvas");
-    const liveBgCtx = liveBgCanvas ? liveBgCanvas.getContext("2d") : null;
-    let bgPhase = 0;
-
-    // Live rotating white perimeter line-streak & floating bubbles canvas
-    const edgeStreakCanvas = document.getElementById("edgeStreakCanvas");
-    const edgeStreakCtx = edgeStreakCanvas ? edgeStreakCanvas.getContext("2d") : null;
-    let edgePerimeterProgress = 0;
-    let edgeBubblesLiveActivityStopped = false;
-
-    function toggleEdgeBubblesLiveActivity() {
-      edgeBubblesLiveActivityStopped = !edgeBubblesLiveActivityStopped;
-      const btn = document.getElementById("stopEdgeLiveBtn");
-      if (btn) {
-        btn.classList.toggle("live-paused", edgeBubblesLiveActivityStopped);
-        btn.setAttribute("aria-pressed", String(edgeBubblesLiveActivityStopped));
-        btn.title = edgeBubblesLiveActivityStopped
-          ? "Resume Live Activity on Bubbles & Lighting Edge"
-          : "Stop Live Activity on Bubbles & Lighting Edge";
-        btn.setAttribute("aria-label", btn.title);
-      }
-      showToast(
-        edgeBubblesLiveActivityStopped
-          ? "Stopped live activity on bubbles & lighting edge"
-          : "Resumed live activity on bubbles & lighting edge"
-      );
-    }
-
-    const BUBBLE_COUNT = 22;
-    const edgeBubbles = [];
-
-    function getEdgeBounds(w, h) {
-      const inset = 4;
-      const cornerRadius = Math.min(34, w * 0.08, h * 0.08);
-      const rw = Math.max(20, w - inset * 2);
-      const rh = Math.max(20, h - inset * 2);
-      const r = Math.min(cornerRadius, rw * 0.45, rh * 0.45);
-      return {
-        left: inset,
-        right: inset + rw,
-        top: inset,
-        bottom: inset + rh,
-        rw,
-        rh,
-        r
-      };
-    }
-
-    function createBubble(width, height, randomY = true) {
-      const bounds = getEdgeBounds(width, height);
-      const radius = Math.min(18, Math.max(4, 5 + Math.random() * 13));
-      const pad = radius + 2;
-      const innerMinX = bounds.left + pad;
-      const innerMaxX = Math.max(innerMinX + 1, bounds.right - pad);
-      const innerMinY = bounds.top + pad;
-      const innerMaxY = Math.max(innerMinY + 1, bounds.bottom - pad);
-
-      return {
-        x: innerMinX + Math.random() * (innerMaxX - innerMinX),
-        y: randomY
-          ? innerMinY + Math.random() * (innerMaxY - innerMinY)
-          : innerMaxY + radius * 0.5,
-        r: radius,
-        vy: 14 + Math.random() * 24,
-        vx: (Math.random() - 0.5) * 14,
-        wobblePhase: Math.random() * Math.PI * 2,
-        wobbleSpeed: 1.2 + Math.random() * 2.1,
-        wobbleAmp: 6 + Math.random() * 12,
-        alpha: 0.24 + Math.random() * 0.36
-      };
-    }
-
-    function initEdgeBubbles() {
-      const w = Math.max(1, window.innerWidth);
-      const h = Math.max(1, window.innerHeight);
-      edgeBubbles.length = 0;
-      for (let i = 0; i < BUBBLE_COUNT; i++) {
-        edgeBubbles.push(createBubble(w, h, true));
-      }
-    }
-
-    function resizeEdgeStreakCanvas() {
-      if (!edgeStreakCanvas || !edgeStreakCtx) return;
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const w = Math.max(1, window.innerWidth);
-      const h = Math.max(1, window.innerHeight);
-      edgeStreakCanvas.width = Math.round(w * dpr);
-      edgeStreakCanvas.height = Math.round(h * dpr);
-      edgeStreakCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      if (!edgeBubbles.length) {
-        initEdgeBubbles();
-      }
-    }
-
-    function pointOnRoundedViewportRect(dist, totalLen, w, h, inset, radius) {
-      const left = inset;
-      const right = Math.max(left + 10, w - inset);
-      const top = inset;
-      const bottom = Math.max(top + 10, h - inset);
-      const rw = right - left;
-      const rh = bottom - top;
-      const r = Math.min(radius, rw * 0.45, rh * 0.45);
-
-      const straightTop = Math.max(0, rw - 2 * r);
-      const straightRight = Math.max(0, rh - 2 * r);
-      const straightBottom = Math.max(0, rw - 2 * r);
-      const straightLeft = Math.max(0, rh - 2 * r);
-      const cornerArc = (Math.PI * r) / 2;
-
-      let d = ((dist % totalLen) + totalLen) % totalLen;
-
-      // Top edge (left -> right)
-      if (d <= straightTop) {
-        return { x: left + r + d, y: top };
-      }
-      d -= straightTop;
-
-      // Top-right corner
-      if (d <= cornerArc) {
-        const a = -Math.PI / 2 + (d / Math.max(0.0001, cornerArc)) * (Math.PI / 2);
-        return { x: right - r + Math.cos(a) * r, y: top + r + Math.sin(a) * r };
-      }
-      d -= cornerArc;
-
-      // Right edge (top -> bottom)
-      if (d <= straightRight) {
-        return { x: right, y: top + r + d };
-      }
-      d -= straightRight;
-
-      // Bottom-right corner
-      if (d <= cornerArc) {
-        const a = 0 + (d / Math.max(0.0001, cornerArc)) * (Math.PI / 2);
-        return { x: right - r + Math.cos(a) * r, y: bottom - r + Math.sin(a) * r };
-      }
-      d -= cornerArc;
-
-      // Bottom edge (right -> left)
-      if (d <= straightBottom) {
-        return { x: right - r - d, y: bottom };
-      }
-      d -= straightBottom;
-
-      // Bottom-left corner
-      if (d <= cornerArc) {
-        const a = Math.PI / 2 + (d / Math.max(0.0001, cornerArc)) * (Math.PI / 2);
-        return { x: left + r + Math.cos(a) * r, y: bottom - r + Math.sin(a) * r };
-      }
-      d -= cornerArc;
-
-      // Left edge (bottom -> top)
-      if (d <= straightLeft) {
-        return { x: left, y: bottom - r - d };
-      }
-      d -= straightLeft;
-
-      // Top-left corner
-      const a = Math.PI + (d / Math.max(0.0001, cornerArc)) * (Math.PI / 2);
-      return { x: left + r + Math.cos(a) * r, y: top + r + Math.sin(a) * r };
-    }
-
-    let lastEdgeFrameTime = performance.now();
-
-    function renderEdgeStreakAndBubbles(nowMs) {
-      if (!edgeStreakCanvas || !edgeStreakCtx) return;
-      const dtSec = Math.min(0.05, Math.max(0.001, (nowMs - lastEdgeFrameTime) / 1000));
-      lastEdgeFrameTime = nowMs;
-
-      const w = Math.max(1, window.innerWidth);
-      const h = Math.max(1, window.innerHeight);
-      const tSec = nowMs * 0.001;
-      const bounds = getEdgeBounds(w, h);
-
-      const liveReactive = isPlaying && !edgeBubblesLiveActivityStopped;
-      const bassBoost = liveReactive ? smoothedBass : 0;
-      const kickBoost = liveReactive ? smoothedKick : 0;
-      const activeEnergy = liveReactive ? Math.min(1, 0.35 + bassBoost * 0.55 + kickBoost * 0.45) : 0.12;
-
-      edgeStreakCtx.clearRect(0, 0, w, h);
-
-      // 1) Floating translucent liquid-glass bubbles rising & drifting inside the lighting edge frame
-      if (!edgeBubbles.length) initEdgeBubbles();
-      edgeStreakCtx.save();
-      edgeStreakCtx.beginPath();
-      edgeStreakCtx.roundRect(bounds.left, bounds.top, bounds.rw, bounds.rh, bounds.r);
-      edgeStreakCtx.clip();
-
-      for (let i = 0; i < edgeBubbles.length; i++) {
-        const b = edgeBubbles[i];
-        if (!edgeBubblesLiveActivityStopped) {
-          const speedMult = isPlaying ? 1 + bassBoost * 0.95 + kickBoost * 0.65 : 0.65;
-          b.y -= b.vy * speedMult * dtSec;
-          b.wobblePhase += b.wobbleSpeed * (isPlaying ? 1 + bassBoost * 0.6 : 0.7) * dtSec;
-        }
-        const radiusPulse = b.r * (1 + (liveReactive ? bassBoost * 0.14 + kickBoost * 0.08 : 0));
-
-        const minY = bounds.top + radiusPulse + 1;
-        const maxY = Math.max(minY + 1, bounds.bottom - radiusPulse - 1);
-        if (b.y < minY) {
-          const respawn = createBubble(w, h, false);
-          respawn.y = maxY;
-          edgeBubbles[i] = respawn;
-          continue;
-        }
-
-        const minX = bounds.left + radiusPulse + 1;
-        const maxX = Math.max(minX + 1, bounds.right - radiusPulse - 1);
-        const spanX = Math.max(1, maxX - minX);
-        const driftTime = edgeBubblesLiveActivityStopped ? 0 : tSec;
-        const rawX = b.x + Math.sin(b.wobblePhase) * b.wobbleAmp + b.vx * driftTime * 0.12;
-        const drawX = minX + ((((rawX - minX) % spanX) + spanX) % spanX);
-        const drawY = Math.max(minY, Math.min(maxY, b.y));
-
-        edgeStreakCtx.save();
-        const bubbleGrad = edgeStreakCtx.createRadialGradient(
-          drawX - radiusPulse * 0.32,
-          drawY - radiusPulse * 0.34,
-          radiusPulse * 0.08,
-          drawX,
-          drawY,
-          radiusPulse
-        );
-        bubbleGrad.addColorStop(0, `rgba(255, 255, 255, ${Math.min(0.85, b.alpha * 1.45)})`);
-        bubbleGrad.addColorStop(0.55, `rgba(217, 248, 255, ${b.alpha * 0.42})`);
-        bubbleGrad.addColorStop(0.88, `rgba(255, 255, 255, ${b.alpha * 0.25})`);
-        bubbleGrad.addColorStop(1, `rgba(255, 255, 255, ${b.alpha * 0.72})`);
-
-        edgeStreakCtx.beginPath();
-        edgeStreakCtx.arc(drawX, drawY, radiusPulse, 0, Math.PI * 2);
-        edgeStreakCtx.fillStyle = bubbleGrad;
-        edgeStreakCtx.fill();
-
-        edgeStreakCtx.lineWidth = 1;
-        edgeStreakCtx.strokeStyle = `rgba(255, 255, 255, ${Math.min(0.85, b.alpha * 1.2 + activeEnergy * 0.2)})`;
-        edgeStreakCtx.stroke();
-
-        // Specular white highlight arc on upper-left of bubble
-        edgeStreakCtx.beginPath();
-        edgeStreakCtx.arc(
-          drawX - radiusPulse * 0.28,
-          drawY - radiusPulse * 0.28,
-          Math.max(1.5, radiusPulse * 0.34),
-          Math.PI * 1.05,
-          Math.PI * 1.68
-        );
-        edgeStreakCtx.strokeStyle = `rgba(255, 255, 255, ${Math.min(0.95, 0.55 + activeEnergy * 0.35)})`;
-        edgeStreakCtx.lineWidth = Math.max(1, radiusPulse * 0.12);
-        edgeStreakCtx.lineCap = "round";
-        edgeStreakCtx.stroke();
-        edgeStreakCtx.restore();
-      }
-      edgeStreakCtx.restore();
-
-      // 2) Live glowing white perimeter line-streak rotating continuously around screen edges
-      const inset = bounds.left;
-      const r = bounds.r;
-      const perimeterLen = Math.max(
-        100,
-        2 * (Math.max(0, bounds.rw - 2 * r) + Math.max(0, bounds.rh - 2 * r)) + 2 * Math.PI * r
-      );
-
-      const linearSpeedPx = edgeBubblesLiveActivityStopped
-        ? 0
-        : (isPlaying ? 175 + bassBoost * 240 + kickBoost * 190 : 95);
-      edgePerimeterProgress = (edgePerimeterProgress + linearSpeedPx * dtSec) % perimeterLen;
-
-      // Subtle full-edge white glass hairline
-      edgeStreakCtx.save();
-      edgeStreakCtx.beginPath();
-      const hairlineSteps = 120;
-      for (let i = 0; i <= hairlineSteps; i++) {
-        const pt = pointOnRoundedViewportRect((i / hairlineSteps) * perimeterLen, perimeterLen, w, h, inset, r);
-        if (i === 0) edgeStreakCtx.moveTo(pt.x, pt.y);
-        else edgeStreakCtx.lineTo(pt.x, pt.y);
-      }
-      edgeStreakCtx.closePath();
-      edgeStreakCtx.strokeStyle = `rgba(255, 255, 255, ${(0.12 + activeEnergy * 0.14).toFixed(3)})`;
-      edgeStreakCtx.lineWidth = 1;
-      edgeStreakCtx.stroke();
-
-      // Primary glowing white line-streak
-      const streakLen = perimeterLen * (isPlaying ? 0.24 + bassBoost * 0.1 + kickBoost * 0.06 : 0.18);
-      const segCount = 48;
-      const headPt = pointOnRoundedViewportRect(edgePerimeterProgress, perimeterLen, w, h, inset, r);
-      const tailPt = pointOnRoundedViewportRect(edgePerimeterProgress - streakLen, perimeterLen, w, h, inset, r);
-
-      // Outer cyberpunk chromatic aura (cyan-to-magenta outer bloom beneath the bright white core)
-      const auraGrad = edgeStreakCtx.createLinearGradient(tailPt.x, tailPt.y, headPt.x, headPt.y);
-      auraGrad.addColorStop(0, "rgba(255, 79, 216, 0)");
-      auraGrad.addColorStop(0.45, `rgba(0, 240, 255, ${(0.22 + activeEnergy * 0.28).toFixed(3)})`);
-      auraGrad.addColorStop(0.82, `rgba(225, 252, 255, ${(0.45 + activeEnergy * 0.35).toFixed(3)})`);
-      auraGrad.addColorStop(1, `rgba(255, 121, 227, ${(0.55 + activeEnergy * 0.35).toFixed(3)})`);
-
-      edgeStreakCtx.save();
-      edgeStreakCtx.globalCompositeOperation = "lighter";
-      edgeStreakCtx.shadowColor = `rgba(0, 240, 255, ${(0.65 + activeEnergy * 0.35).toFixed(3)})`;
-      edgeStreakCtx.shadowBlur = isPlaying ? 22 + bassBoost * 18 + kickBoost * 14 : 14;
-
-      edgeStreakCtx.beginPath();
-      for (let s = 0; s <= segCount; s++) {
-        const frac = s / segCount;
-        const dist = edgePerimeterProgress - (1 - frac) * streakLen;
-        const pt = pointOnRoundedViewportRect(dist, perimeterLen, w, h, inset, r);
-        const shimmer = isPlaying
-          ? Math.sin(tSec * 28 + s * 1.4) * (0.6 + kickBoost * 1.3)
-          : 0;
-        const nx = pt.x + (pt.x < w / 2 ? -shimmer : shimmer) * 0.45;
-        const ny = pt.y + (pt.y < h / 2 ? -shimmer : shimmer) * 0.45;
-        if (s === 0) edgeStreakCtx.moveTo(nx, ny);
-        else edgeStreakCtx.lineTo(nx, ny);
-      }
-      edgeStreakCtx.strokeStyle = auraGrad;
-      edgeStreakCtx.lineWidth = isPlaying ? 6.2 + bassBoost * 2.8 + kickBoost * 2.0 : 4.8;
-      edgeStreakCtx.lineCap = "round";
-      edgeStreakCtx.stroke();
-
-      // Primary crisp cyberpunk-white core line-streak with scanline pulse modulation
-      const streakGrad = edgeStreakCtx.createLinearGradient(tailPt.x, tailPt.y, headPt.x, headPt.y);
-      streakGrad.addColorStop(0, "rgba(255, 255, 255, 0)");
-      streakGrad.addColorStop(0.42, `rgba(210, 252, 255, ${((0.45 + activeEnergy * 0.3) * WHITE_GLOW_SCALE).toFixed(3)})`);
-      streakGrad.addColorStop(0.78, `rgba(255, 255, 255, ${((0.88 + activeEnergy * 0.12) * WHITE_GLOW_SCALE).toFixed(3)})`);
-      streakGrad.addColorStop(1, `rgba(255, 255, 255, ${WHITE_GLOW_SCALE})`);
-
-      edgeStreakCtx.shadowColor = `rgba(255, 255, 255, ${WHITE_GLOW_SCALE})`;
-      edgeStreakCtx.shadowBlur = (isPlaying ? 16 + bassBoost * 14 + kickBoost * 12 : 11) * WHITE_GLOW_SCALE;
-
-      edgeStreakCtx.beginPath();
-      for (let s = 0; s <= segCount; s++) {
-        const frac = s / segCount;
-        const dist = edgePerimeterProgress - (1 - frac) * streakLen;
-        const pt = pointOnRoundedViewportRect(dist, perimeterLen, w, h, inset, r);
-        const scanPulse = Math.sin(frac * Math.PI * 10 - tSec * 36) * (isPlaying ? 0.55 + kickBoost * 0.85 : 0.2);
-        const shimmer = isPlaying
-          ? Math.sin(tSec * 28 + s * 1.4) * (0.6 + kickBoost * 1.3)
-          : 0;
-        const nx = pt.x + (pt.x < w / 2 ? -shimmer : shimmer) * 0.45 + scanPulse * 0.35;
-        const ny = pt.y + (pt.y < h / 2 ? -shimmer : shimmer) * 0.45 + scanPulse * 0.35;
-        if (s === 0) edgeStreakCtx.moveTo(nx, ny);
-        else edgeStreakCtx.lineTo(nx, ny);
-      }
-      edgeStreakCtx.strokeStyle = streakGrad;
-      edgeStreakCtx.lineWidth = isPlaying ? 2.6 + bassBoost * 1.4 + kickBoost * 1.1 : 2.1;
-      edgeStreakCtx.lineCap = "round";
-      edgeStreakCtx.stroke();
-
-      // Secondary counter-phase cyberpunk-white accent streak on opposite side of perimeter
-      const secProgress = edgePerimeterProgress + perimeterLen * 0.5;
-      const secLen = perimeterLen * 0.1;
-      const secSegs = 24;
-      const secHead = pointOnRoundedViewportRect(secProgress, perimeterLen, w, h, inset, r);
-      const secTail = pointOnRoundedViewportRect(secProgress - secLen, perimeterLen, w, h, inset, r);
-      const secGrad = edgeStreakCtx.createLinearGradient(secTail.x, secTail.y, secHead.x, secHead.y);
-      secGrad.addColorStop(0, "rgba(255, 255, 255, 0)");
-      secGrad.addColorStop(0.65, `rgba(200, 250, 255, ${(0.34 + activeEnergy * 0.36).toFixed(3)})`);
-      secGrad.addColorStop(1, `rgba(255, 255, 255, ${((0.78 + activeEnergy * 0.22) * WHITE_GLOW_SCALE).toFixed(3)})`);
-
-      edgeStreakCtx.shadowColor = "rgba(184, 241, 255, 0.9)";
-      edgeStreakCtx.shadowBlur = (isPlaying ? 13 + bassBoost * 10 : 8) * WHITE_GLOW_SCALE;
-      edgeStreakCtx.beginPath();
-      for (let s = 0; s <= secSegs; s++) {
-        const frac = s / secSegs;
-        const pt = pointOnRoundedViewportRect(secProgress - (1 - frac) * secLen, perimeterLen, w, h, inset, r);
-        if (s === 0) edgeStreakCtx.moveTo(pt.x, pt.y);
-        else edgeStreakCtx.lineTo(pt.x, pt.y);
-      }
-      edgeStreakCtx.strokeStyle = secGrad;
-      edgeStreakCtx.lineWidth = 1.75;
-      edgeStreakCtx.stroke();
-
-      // Bright cyberpunk-white spark halo and sharp core node at leading tip
-      const tipRadius = isPlaying ? 3.2 + bassBoost * 1.6 + kickBoost * 1.4 : 2.4;
-      edgeStreakCtx.shadowColor = "rgba(255, 79, 216, 0.85)";
-      edgeStreakCtx.shadowBlur = 22;
-      edgeStreakCtx.beginPath();
-      edgeStreakCtx.arc(headPt.x, headPt.y, tipRadius * 1.65, 0, Math.PI * 2);
-      edgeStreakCtx.fillStyle = "rgba(217, 248, 255, 0.35)";
-      edgeStreakCtx.fill();
-
-      edgeStreakCtx.shadowColor = `rgba(255, 255, 255, ${WHITE_GLOW_SCALE})`;
-      edgeStreakCtx.shadowBlur = 16 * WHITE_GLOW_SCALE;
-      edgeStreakCtx.beginPath();
-      edgeStreakCtx.arc(headPt.x, headPt.y, tipRadius, 0, Math.PI * 2);
-      edgeStreakCtx.fillStyle = `rgba(255, 255, 255, ${WHITE_GLOW_SCALE})`;
-      edgeStreakCtx.fill();
-
-      edgeStreakCtx.restore();
-    }
-
-    function resizeLiveBgCanvas() {
-      if (!liveBgCanvas || !liveBgCtx) return;
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const w = Math.max(1, window.innerWidth);
-      const h = Math.max(1, window.innerHeight);
-      liveBgCanvas.width = Math.round(w * dpr);
-      liveBgCanvas.height = Math.round(h * dpr);
-      liveBgCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      resizeEdgeStreakCanvas();
-    }
-
-    function renderLiveBackground(nowMs) {
-      if (!liveBgCanvas || !liveBgCtx) return;
-      const w = window.innerWidth;
-      const h = window.innerHeight;
-      const t = nowMs * 0.00045;
-      const energyBoost = isPlaying ? 0.35 + smoothedBass * 0.65 : 0.12;
-      bgPhase += isPlaying ? 0.008 + smoothedBass * 0.018 : 0.003;
-
-      liveBgCtx.clearRect(0, 0, w, h);
-
-      const baseGrad = liveBgCtx.createLinearGradient(0, 0, w * 0.35, h);
-      baseGrad.addColorStop(0, "#2c495e");
-      baseGrad.addColorStop(0.52, "#4f748e");
-      baseGrad.addColorStop(1, "#94b4c9");
-      liveBgCtx.fillStyle = baseGrad;
-      liveBgCtx.fillRect(0, 0, w, h);
-
-      const blobs = [
-        {
-          cx: w * (0.28 + Math.sin(t * 1.1 + bgPhase) * 0.14),
-          cy: h * (0.24 + Math.cos(t * 0.9) * 0.1),
-          r: Math.max(w, h) * (0.34 + energyBoost * 0.05),
-          color: "rgba(184, 241, 255, 0.22)"
-        },
-        {
-          cx: w * (0.76 + Math.cos(t * 0.85 - bgPhase * 0.7) * 0.15),
-          cy: h * (0.48 + Math.sin(t * 1.05) * 0.12),
-          r: Math.max(w, h) * (0.38 + energyBoost * 0.06),
-          color: "rgba(124, 246, 255, 0.15)"
-        },
-        {
-          cx: w * (0.5 + Math.sin(t * 0.7 + 1.8) * 0.2),
-          cy: h * (0.82 + Math.cos(t * 0.65) * 0.08),
-          r: Math.max(w, h) * (0.42 + energyBoost * 0.05),
-          color: "rgba(255, 255, 255, 0.14)"
-        }
-      ];
-
-      blobs.forEach((b) => {
-        const g = liveBgCtx.createRadialGradient(b.cx, b.cy, b.r * 0.05, b.cx, b.cy, b.r);
-        g.addColorStop(0, b.color);
-        g.addColorStop(1, "rgba(255, 255, 255, 0)");
-        liveBgCtx.fillStyle = g;
-        liveBgCtx.beginPath();
-        liveBgCtx.arc(b.cx, b.cy, b.r, 0, Math.PI * 2);
-        liveBgCtx.fill();
-      });
-
-      for (let layer = 0; layer < 2; layer++) {
-        liveBgCtx.beginPath();
-        const baseY = h * (layer === 0 ? 0.38 : 0.66);
-        const amp = (14 + layer * 8) * (0.7 + energyBoost * 0.7);
-        for (let x = 0; x <= w + 24; x += 24) {
-          const y =
-            baseY +
-            Math.sin(x * 0.006 + t * (2.2 + layer) + layer * 1.7) * amp +
-            Math.cos(x * 0.012 - t * 1.6) * (amp * 0.45);
-          if (x === 0) liveBgCtx.moveTo(x, y);
-          else liveBgCtx.lineTo(x, y);
-        }
-        liveBgCtx.lineTo(w, h);
-        liveBgCtx.lineTo(0, h);
-        liveBgCtx.closePath();
-
-        const waveGrad = liveBgCtx.createLinearGradient(0, baseY - 40, 0, h);
-        waveGrad.addColorStop(0, layer === 0 ? "rgba(217, 248, 255, 0.12)" : "rgba(255, 255, 255, 0.09)");
-        waveGrad.addColorStop(1, "rgba(255, 255, 255, 0)");
-        liveBgCtx.fillStyle = waveGrad;
-        liveBgCtx.fill();
-      }
-    }
-
-    window.addEventListener("resize", resizeLiveBgCanvas);
-    resizeLiveBgCanvas();
-    initEdgeBubbles();
-
-    function animateBoxplotLiquids(nowMs) {
-      const tSec = nowMs * 0.0022;
-      const insightsCard = document.getElementById("listeningInsightsCard");
-      if (insightsCard) {
-        const liquidIntensity = isPlaying ? 1.35 + smoothedBass * 1.2 + smoothedKick * 0.9 : 0.72;
-        const shakeX = Math.sin(tSec * 3.1) * 1.45 * liquidIntensity + Math.cos(tSec * 5.7) * 0.55 * liquidIntensity;
-        const shakeY = Math.cos(tSec * 2.6) * 1.15 * liquidIntensity + Math.sin(tSec * 4.9) * 0.45 * liquidIntensity;
-        const tiltDeg = Math.sin(tSec * 2.3) * 0.55 * liquidIntensity;
-        const liquidAngle = ((nowMs * 0.055 * (isPlaying ? 1.8 + smoothedBass : 0.9)) % 360 + 360) % 360;
-
-        insightsCard.style.setProperty("--bubble-shake-x", `${shakeX.toFixed(2)}px`);
-        insightsCard.style.setProperty("--bubble-shake-y", `${shakeY.toFixed(2)}px`);
-        insightsCard.style.setProperty("--bubble-tilt", `${tiltDeg.toFixed(3)}deg`);
-        insightsCard.style.setProperty("--bubble-liquid-angle", `${liquidAngle.toFixed(1)}deg`);
-      }
-
-      const waterCards = document.querySelectorAll(".water-border-card");
-      waterCards.forEach((card, idx) => {
-        const speed = isPlaying ? 1.85 + smoothedBass * 1.4 : 0.85;
-        const angleDeg = ((nowMs * 0.045 * speed + idx * 95 + Math.sin(tSec + idx) * 14) % 360 + 360) % 360;
-        const shiftPx = Math.sin(tSec * 1.4 + idx * 1.7) * (isPlaying ? 18 : 10);
-        card.style.setProperty("--water-angle", `${angleDeg.toFixed(1)}deg`);
-        card.style.setProperty("--water-shift", `${shiftPx.toFixed(1)}px`);
-      });
-
-      const waves = document.querySelectorAll(".boxplot-liquid-wave");
-      const surfaces = document.querySelectorAll(".boxplot-liquid-surface");
-
-      waves.forEach((waveEl) => {
-        const barX = Number(waveEl.dataset.barX) || 0;
-        const barWidth = Number(waveEl.dataset.barWidth) || 16;
-        const baseTopY = Number(waveEl.dataset.baseTopY) || 50;
-        const bottomY = Number(waveEl.dataset.svgHeight) || 95;
-        const phase = Number(waveEl.dataset.phase) || 0;
-        const energy = Number(waveEl.dataset.energyRatio) || 0.2;
-
-        const leftX = barX + 0.5;
-        const rightX = barX + barWidth - 0.5;
-        const midX = (leftX + rightX) / 2;
-        const amp = (1.1 + energy * 1.6) * (isPlaying ? 1.35 : 0.85);
-        const yLeft = baseTopY + Math.sin(tSec * 1.7 + phase) * amp;
-        const yMid = baseTopY + Math.cos(tSec * 2.1 + phase * 1.3) * amp;
-        const yRight = baseTopY + Math.sin(tSec * 1.6 + phase + 1.4) * amp;
-
-        const d = `M ${leftX} ${yLeft.toFixed(2)} Q ${midX} ${yMid.toFixed(2)} ${rightX} ${yRight.toFixed(2)} L ${rightX} ${bottomY} L ${leftX} ${bottomY} Z`;
-        waveEl.setAttribute("d", d);
-      });
-
-      surfaces.forEach((surfEl) => {
-        const barX = Number(surfEl.dataset.barX) || 0;
-        const barWidth = Number(surfEl.dataset.barWidth) || 16;
-        const baseTopY = Number(surfEl.dataset.baseTopY) || 50;
-        const phase = Number(surfEl.dataset.phase) || 0;
-        const energy = Number(surfEl.dataset.energyRatio) || 0.2;
-
-        const leftX = barX + 2.2;
-        const rightX = barX + barWidth - 2.2;
-        const midX = (leftX + rightX) / 2;
-        const amp = (1.1 + energy * 1.6) * (isPlaying ? 1.35 : 0.85);
-        const yLeft = baseTopY + 1.2 + Math.sin(tSec * 1.7 + phase) * amp;
-        const yMid = baseTopY + 1.2 + Math.cos(tSec * 2.1 + phase * 1.3) * amp;
-        const yRight = baseTopY + 1.2 + Math.sin(tSec * 1.6 + phase + 1.4) * amp;
-
-        surfEl.setAttribute("d", `M ${leftX} ${yLeft.toFixed(2)} Q ${midX} ${yMid.toFixed(2)} ${rightX} ${yRight.toFixed(2)}`);
-      });
-    }
-
-    const prevAnimateVisualizer = animateVisualizer;
-    animateVisualizer = function (nowMs = performance.now()) {
-      renderLiveBackground(nowMs);
-      renderEdgeStreakAndBubbles(nowMs);
-      animateBoxplotLiquids(nowMs);
-      return prevAnimateVisualizer(nowMs);
-    };
-
-    /**
-     * Add-to-Home-Screen PWA setup:
-     * Generates an inline SVG app icon, attaches a dynamic Web App Manifest
-     * with standalone display mode, registers a lightweight service worker when
-     * served over HTTP/HTTPS, and handles `beforeinstallprompt` + iOS/browser
-     * fallback instructions so users can save Serene to their device menu.
-     */
-    let deferredInstallPrompt = null;
-
-    function createSereneAppIconDataUrl(size = 192) {
-      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 192 192">
-        <defs>
-          <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stop-color="#2c495e"/>
-            <stop offset="55%" stop-color="#4f748e"/>
-            <stop offset="100%" stop-color="#94b4c9"/>
-          </linearGradient>
-          <radialGradient id="glassOrb" cx="35%" cy="30%" r="65%">
-            <stop offset="0%" stop-color="#ffffff" stop-opacity="0.55"/>
-            <stop offset="60%" stop-color="#7cf6ff" stop-opacity="0.22"/>
-            <stop offset="100%" stop-color="#2c495e" stop-opacity="0.35"/>
-          </radialGradient>
-        </defs>
-        <rect width="192" height="192" rx="44" fill="url(#bgGrad)"/>
-        <circle cx="96" cy="96" r="64" fill="url(#glassOrb)" stroke="#d9f8ff" stroke-width="4"/>
-        <path d="M84 124V66l42-8v52" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
-        <ellipse cx="73" cy="126" rx="14" ry="10" transform="rotate(-18 73 126)" fill="#ffffff"/>
-        <ellipse cx="115" cy="114" rx="14" ry="10" transform="rotate(-18 115 114)" fill="#ffffff"/>
-      </svg>`;
-      return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
-    }
-
-    function setupAddToHomeManifestAndWorker() {
-      try {
-        const icon192 = createSereneAppIconDataUrl(192);
-        const icon512 = createSereneAppIconDataUrl(512);
-
-        const appleIconLink = document.getElementById("appleTouchIconLink");
-        if (appleIconLink) {
-          appleIconLink.href = icon192;
-        }
-
-        const manifestData = {
-          name: "Serene — Liquid Glass Music Player",
-          short_name: "Serene",
-          description: "Liquid-glass music player with 10-band EQ, voice recording, and live listening insights.",
-          start_url: "./",
-          scope: "./",
-          display: "standalone",
-          orientation: "portrait",
-          background_color: "#37576e",
-          theme_color: "#37576e",
-          icons: [
-            { src: icon192, sizes: "192x192", type: "image/svg+xml", purpose: "any maskable" },
-            { src: icon512, sizes: "512x512", type: "image/svg+xml", purpose: "any maskable" }
-          ]
-        };
-
-        const manifestBlob = new Blob([JSON.stringify(manifestData)], { type: "application/manifest+json" });
-        const manifestUrl = URL.createObjectURL(manifestBlob);
-        const manifestLink = document.getElementById("pwaManifestLink");
-        if (manifestLink) {
-          manifestLink.href = manifestUrl;
-        }
-
-        if ("serviceWorker" in navigator && (window.location.protocol === "https:" || window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1")) {
-          const swCode = `
-            self.addEventListener("install", (event) => {
-              event.waitUntil(self.skipWaiting());
-            });
-            self.addEventListener("activate", (event) => {
-              event.waitUntil(self.clients.claim());
-            });
-            self.addEventListener("fetch", (event) => {
-              if (event.request.mode === "navigate") {
-                event.respondWith(
-                  fetch(event.request).catch(() => caches.match(event.request))
-                );
-              }
-            });
-          `;
-          const swBlob = new Blob([swCode], { type: "application/javascript" });
-          const swUrl = URL.createObjectURL(swBlob);
-          navigator.serviceWorker.register(swUrl).catch(() => {});
-        }
-      } catch (_) {}
-    }
-
-    window.addEventListener("beforeinstallprompt", (event) => {
-      event.preventDefault();
-      deferredInstallPrompt = event;
-      const btn = document.getElementById("addToHomeBtn");
-      if (btn) {
-        btn.classList.add("active-mode");
-        btn.title = "Install Serene to Home Screen";
-      }
-    });
-
-    window.addEventListener("appinstalled", () => {
-      deferredInstallPrompt = null;
-      const btn = document.getElementById("addToHomeBtn");
-      if (btn) {
-        btn.classList.remove("active-mode");
-      }
-      showToast("Serene added to your Home screen!");
-    });
-
-    function isRunningStandaloneApp() {
-      return (
-        window.matchMedia("(display-mode: standalone)").matches ||
-        window.matchMedia("(display-mode: fullscreen)").matches ||
-        Boolean(window.navigator.standalone)
-      );
-    }
-
-    async function triggerAddToHome() {
-      if (isRunningStandaloneApp()) {
-        showToast("Serene is already installed on your Home screen.");
-        return;
-      }
-
-      if (deferredInstallPrompt) {
-        try {
-          deferredInstallPrompt.prompt();
-          const choice = await deferredInstallPrompt.userChoice;
-          deferredInstallPrompt = null;
-          const btn = document.getElementById("addToHomeBtn");
-          if (btn) btn.classList.remove("active-mode");
-          if (choice && choice.outcome === "accepted") {
-            showToast("Installing Serene to your device menu...");
-          } else {
-            showToast("Install prompt dismissed.");
-          }
-          return;
-        } catch (_) {
-          deferredInstallPrompt = null;
-        }
-      }
-
-      const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
-      if (isIos) {
-        showToast("Tap Share (↑) then 'Add to Home Screen' to save Serene.");
-      } else {
-        showToast("Open browser menu (⋮) → 'Add to Home screen' or 'Install app'.");
-      }
-    }
-
-    setupAddToHomeManifestAndWorker();
-
-    syncRepeatUi();
-    renderLibrary();
-    renderListeningInsights(weeklyMusicStats);
-    updateProgressUI(0, tracks[0].duration);
-  </script>
-</body>
-</html>
+}
+function saveTrackToDB(trackObj) {
+return new Promise((resolve, reject) => {
+const tx = db.transaction(STORE_NAME, "readwrite");
+const store = tx.objectStore(STORE_NAME);
+const req = store.add(trackObj);
+req.onsuccess = () => resolve(req.result);
+req.onerror = () => reject(req.error);
+});
+}
+function getAllTracksFromDB() {
+return new Promise((resolve, reject) => {
+const tx = db.transaction(STORE_NAME, "readonly");
+const store = tx.objectStore(STORE_NAME);
+const req = store.getAll();
+req.onsuccess = () => resolve(req.result);
+req.onerror = () => reject(req.error);
+});
+}
+function deleteTrackFromDB(id) {
+return new Promise((resolve, reject) => {
+const tx = db.transaction(STORE_NAME, "readwrite");
+const store = tx.objectStore(STORE_NAME);
+const req = store.delete(id);
+req.onsuccess = () => resolve();
+req.onerror = () => reject(req.error);
+});
+}
+// --- 2. APP STATE & ELEMENTS ---
+const audio = document.getElementById("audioEl");
+const playBtn = document.getElementById("playBtn");
+const prevBtn = document.getElementById("prevBtn");
+const nextBtn = document.getElementById("nextBtn");
+const trackTitle = document.getElementById("trackTitle");
+const trackArtist = document.getElementById("trackArtist");
+const formatBadge = document.getElementById("formatBadge");
+const trackFormatSub = document.getElementById("trackFormatSub");
+const bigTimer = document.getElementById("bigTimer");
+const currentTimeEl = document.getElementById("currentTime");
+const totalTimeEl = document.getElementById("totalTime");
+const waveformEl = document.getElementById("waveform");
+const trackListEl = document.getElementById("trackList");
+const fileInput = document.getElementById("fileInput");
+let library = [];
+let currentIndex = -1;
+let currentObjectURL = null;
+let stats = JSON.parse(localStorage.getItem("sereneStats") || '{"plays":0,"seconds":0}');
+function updateStatsUI() {
+document.getElementById("statPlays").textContent = stats.plays;
+document.getElementById("statHours").textContent = (stats.seconds / 3600).toFixed(1) + "h";
+document.getElementById("statTracks").textContent = library.length;
+document.getElementById("storedCountLabel").textContent = ${library.length} Saved Track${library.length === 1 ? '' : 's'};
+localStorage.setItem("sereneStats", JSON.stringify(stats));
+}
+// --- 3. WAVEFORM BARS ---
+const BAR_COUNT = 38;
+const waveBars = [];
+for (let i = 0; i < BAR_COUNT; i++) {
+const bar = document.createElement("div");
+bar.className = "wave-bar";
+const h = 25 + Math.round(Math.sin(i * 0.45) * 35 + Math.random() * 35);
+bar.style.height = ${Math.min(100, Math.max(18, h))}%;
+waveformEl.appendChild(bar);
+waveBars.push(bar);
+}
+waveformEl.addEventListener("click", (e) => {
+if (!audio.duration) return;
+const rect = waveformEl.getBoundingClientRect();
+const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+audio.currentTime = ratio * audio.duration;
+});
+// --- 4. WEB AUDIO 10-BAND EQUALIZER ---
+let audioCtx, sourceNode, gainNode;
+const freqs =;
+const filters = [];
+const eqContainer = document.getElementById("eqContainer");
+freqs.forEach((f, idx) => {
+const band = document.createElement("div");
+band.className = "eq-band";
+const label = f >= 1000 ? ${f / 1000}k : f;
+band.innerHTML = <input type="range" min="-12" max="12" step="0.5" value="0" data-idx="${idx}" /><span>${label}</span>;
+eqContainer.appendChild(band);
+});
+function setupAudioGraph() {
+if (audioCtx) return;
+audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+sourceNode = audioCtx.createMediaElementSource(audio);
+gainNode = audioCtx.createGain();
+gainNode.gain.value = parseFloat(document.getElementById("masterVol").value);
+let prevNode = sourceNode;
+freqs.forEach((f) => {
+const filter = audioCtx.createBiquadFilter();
+filter.type = "peaking";
+filter.frequency.value = f;
+filter.Q.value = 1.4;
+filter.gain.value = 0;
+prevNode.connect(filter);
+prevNode = filter;
+filters.push(filter);
+});
+prevNode.connect(gainNode);
+gainNode.connect(audioCtx.destination);
+}
+eqContainer.addEventListener("input", (e) => {
+if (e.target.tagName === "INPUT") {
+setupAudioGraph();
+const idx = parseInt(e.target.dataset.idx, 10);
+filters[idx].gain.value = parseFloat(e.target.value);
+}
+});
+const presets = {
+flat:,
+bass:,
+hiphop: [6, 5, 2, 0, -1, 0, 2, 3, 4, 4],
+vocal: [-2, -1, 0, 2, 4, 5, 4, 2, 0, -1],
+ambient: [3, 2, 0, -1, 0, 1, 2, 4, 5, 6]
+};
+document.querySelectorAll(".preset-btn[data-preset]").forEach((btn) => {
+btn.addEventListener("click", () => {
+setupAudioGraph();
+const vals = presets[btn.dataset.preset];
+const inputs = eqContainer.querySelectorAll("input");
+vals.forEach((v, i) => {
+inputs[i].value = v;
+filters[i].gain.value = v;
+});
+});
+});
+document.getElementById("masterVol").addEventListener("input", (e) => {
+const val = parseFloat(e.target.value);
+document.getElementById("volLabel").textContent = Math.round(val * 100) + "%";
+if (gainNode) gainNode.gain.value = val;
+else audio.volume = val;
+});
+// --- 5. IMPORTING & RENDERING LIBRARY ---
+document.getElementById("addFilesBtn").addEventListener("click", () => fileInput.click());
+fileInput.addEventListener("change", async (e) => {
+const files = Array.from(e.target.files);
+if (!files.length) return;
+document.getElementById("storageStatus").textContent = "Saving audio files to device...";
+for (const file of files) {
+const ext = file.name.split(".").pop().toUpperCase();
+const cleanName = file.name.replace(/.[^/.]+$/, "");
+const trackRecord = {
+name: cleanName,
+format: ext === "WAV" ? "WAV • LOSSLESS" : "MP3 • AUDIO",
+sizeMB: (file.size / (1024 * 1024)).toFixed(2) + " MB",
+blob: file
+};
+await saveTrackToDB(trackRecord);
+}
+fileInput.value = "";
+await refreshLibrary();
+document.getElementById("storageStatus").textContent = Saved ${files.length} file(s) permanently to IndexedDB;
+if (currentIndex === -1 && library.length > 0) {
+loadTrack(0, false);
+}
+});
+document.getElementById("streamUrlBtn").addEventListener("click", async () => {
+const url = document.getElementById("urlInput").value.trim();
+if (!url) return;
+const rawName = url.split("/").pop().split("?")[0] || "Streamed Track";
+await saveTrackToDB({
+name: decodeURIComponent(rawName),
+format: "STREAM URL",
+sizeMB: "Remote",
+url: url
+});
+document.getElementById("urlInput").value = "";
+await refreshLibrary();
+});
+async function refreshLibrary() {
+library = await getAllTracksFromDB();
+updateStatsUI();
+renderTrackList();
+}
+function renderTrackList() {
+trackListEl.innerHTML = "";
+if (library.length === 0) {
+trackListEl.innerHTML = <div style="text-align:center;color:var(--text-muted);font-size:12px;padding:24px;">No stored songs yet. Click "+ Import MP3 / WAV Files" above.</div>;
+return;
+}
+library.forEach((track, idx) => {
+const item = document.createElement("div");
+item.className = "track-item" + (idx === currentIndex ? " playing" : "");
+item.innerHTML = <div class="track-item-info"> <div class="track-item-title">${track.name}</div> <div class="track-item-sub">${track.format} • ${track.sizeMB}</div> </div> <button class="del-btn" data-id="${track.id}">Remove</button>;
+item.addEventListener("click", (e) => {
+if (e.target.classList.contains("del-btn")) return;
+loadTrack(idx, true);
+switchTab("player");
+});
+item.querySelector(".del-btn").addEventListener("click", async (e) => {
+e.stopPropagation();
+await deleteTrackFromDB(track.id);
+if (idx === currentIndex) {
+audio.pause();
+audio.src = "";
+currentIndex = -1;
+trackTitle.textContent = "No Track Loaded";
+trackArtist.textContent = "Select a track from Library";
+} else if (idx < currentIndex) {
+currentIndex--;
+}
+await refreshLibrary();
+});
+trackListEl.appendChild(item);
+});
+}
+// --- 6. PLAYBACK CONTROLS ---
+function loadTrack(index, autoPlay = true) {
+if (index < 0 || index >= library.length) return;
+currentIndex = index;
+const track = library[index];
+if (currentObjectURL) {
+URL.revokeObjectURL(currentObjectURL);
+currentObjectURL = null;
+}
+if (track.blob) {
+currentObjectURL = URL.createObjectURL(track.blob);
+audio.src = currentObjectURL;
+} else if (track.url) {
+audio.src = track.url;
+}
+trackTitle.textContent = track.name;
+trackArtist.textContent = Stored Offline • ${track.sizeMB};
+formatBadge.textContent = track.format;
+trackFormatSub.textContent = ${track.format} • IndexedDB Local Storage;
+renderTrackList();
+if (autoPlay) {
+setupAudioGraph();
+if (audioCtx.state === "suspended") audioCtx.resume();
+audio.play();
+stats.plays += 1;
+updateStatsUI();
+}
+}
+playBtn.addEventListener("click", () => {
+if (!audio.src && library.length > 0) {
+loadTrack(0, true);
+return;
+}
+if (!audio.src) return;
+setupAudioGraph();
+if (audioCtx.state === "suspended") audioCtx.resume();
+if (audio.paused) {
+audio.play();
+} else {
+audio.pause();
+}
+});
+prevBtn.addEventListener("click", () => {
+if (library.length === 0) return;
+const prev = (currentIndex - 1 + library.length) % library.length;
+loadTrack(prev, true);
+});
+nextBtn.addEventListener("click", () => {
+if (library.length === 0) return;
+const next = (currentIndex + 1) % library.length;
+loadTrack(next, true);
+});
+audio.addEventListener("play", () => (playBtn.textContent = "⏸"));
+audio.addEventListener("pause", () => (playBtn.textContent = "▶"));
+audio.addEventListener("ended", () => {
+if (library.length > 0) {
+const next = (currentIndex + 1) % library.length;
+loadTrack(next, true);
+}
+});
+let lastSecTick = 0;
+audio.addEventListener("timeupdate", () => {
+const cur = audio.currentTime || 0;
+const dur = audio.duration || 0;
+currentTimeEl.textContent = formatTime(cur);
+totalTimeEl.textContent = formatTime(dur);
+bigTimer.textContent = formatTime(cur, true);
+const progress = dur ? cur / dur : 0;
+const activeBars = Math.floor(progress * BAR_COUNT);
+waveBars.forEach((b, i) => b.classList.toggle("active", i <= activeBars));
+const now = Date.now();
+if (!audio.paused && now - lastSecTick >= 1000) {
+stats.seconds += 1;
+lastSecTick = now;
+if (stats.seconds % 5 === 0) updateStatsUI();
+}
+});
+function formatTime(sec, padMin = false) {
+if (!isFinite(sec)) return padMin ? "00:00" : "0:00";
+const m = Math.floor(sec / 60);
+const s = Math.floor(sec % 60);
+const mStr = padMin ? String(m).padStart(2, "0") : String(m);
+return ${mStr}:${String(s).padStart(2, "0")};
+}
+// --- 7. TAB SWITCHING ---
+function switchTab(tabName) {
+document.querySelectorAll(".nav-btn").forEach((b) => b.classList.toggle("active", b.dataset.tab === tabName));
+document.querySelectorAll(".view").forEach((v) => v.classList.toggle("active", v.id === view-${tabName}));
+}
+document.querySelectorAll(".nav-btn").forEach((btn) => {
+btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+});
+initDB().then(async () => {
+await refreshLibrary();
+if (library.length > 0) {
+loadTrack(0, false);
+}
+})
