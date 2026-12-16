@@ -1189,7 +1189,15 @@
 </head>
 <body>
   <!-- Hidden File Input & Audio Element -->
-  <input type="file" id="audioFileInput" accept="audio/*" multiple hidden />
+  <input
+    type="file"
+    id="audioFileInput"
+    accept=".mp3,.wav,.wave,.m4a,.aac,.flac,.ogg,.oga,.opus,audio/mpeg,audio/wav,audio/x-wav,audio/wave,audio/mp4,audio/aac,audio/flac,audio/ogg,audio/opus,audio/*"
+    multiple
+    style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;"
+    tabindex="-1"
+    aria-hidden="true"
+/>
   <audio id="htmlAudio" crossorigin="anonymous" playsinline></audio>
 
   <!-- Floating Status Toast -->
@@ -2075,6 +2083,11 @@
         audioEl.removeAttribute("src");
         updateProgressUI(0, track.duration);
       } else {
+        if (track.type === "file") {
+          audioEl.removeAttribute("crossorigin");
+        } else {
+          audioEl.setAttribute("crossorigin", "anonymous");
+        }
         audioEl.src = track.url;
         audioEl.load();
         updateProgressUI(0, audioEl.duration || 0);
@@ -2105,46 +2118,6 @@
         }
       } else {
         setPlayingState(false);
-      }
-    }
-
-    function togglePlay() {
-      if (!tracks.length) return;
-      const track = tracks[currentIndex];
-      if (isPlaying) {
-        if (track.type === "synth") {
-          stopSynth();
-          setPlayingState(false);
-        } else {
-          audioEl.pause();
-          setPlayingState(false);
-        }
-        return;
-      }
-
-      if (track.type === "synth") {
-        setPlayingState(true);
-        startSynth(track);
-        initAudioEngine();
-      } else {
-        initAudioEngine().then(() => {
-          if (!audioEl.src || audioEl.src !== track.url) {
-            audioEl.src = track.url;
-            audioEl.load();
-          }
-          recordTrackStart(track);
-          const playPromise = audioEl.play();
-          if (playPromise && typeof playPromise.then === "function") {
-            playPromise.then(() => {
-              setPlayingState(true);
-            }).catch(() => {
-              setPlayingState(false);
-              showToast("Unable to play audio source. Check format or URL.");
-            });
-          } else {
-            setPlayingState(true);
-          }
-        });
       }
     }
 
@@ -2585,9 +2558,20 @@
     });
 
     audioEl.addEventListener("error", () => {
-      if (tracks[currentIndex] && tracks[currentIndex].type === "synth") return;
+      const track = tracks[currentIndex];
+      if (track && track.type === "synth") return;
       setPlayingState(false);
-      showToast("Playback error: unsupported codec or CORS blocked.");
+
+      const mediaError = audioEl.error;
+      if (track && track.type === "file") {
+        if (mediaError && mediaError.code === MediaError.MEDIA_ERR_SRC_NOT_SUPPORTED) {
+          showToast("This audio codec is not supported by your browser. Try MP3 or PCM WAV.");
+        } else {
+          showToast("Could not open that local audio file.");
+        }
+      } else {
+        showToast("Playback error: unsupported stream or CORS blocked.");
+      }
     });
 
     // Animate waveform bars & circular spectrum rings from live Web Audio frequency data
@@ -3122,29 +3106,77 @@
     }
     animateVisualizer();
 
-    // Handle local audio file imports (MP3, FLAC, WAV, M4A, OGG, etc.)
-    document.getElementById("audioFileInput").addEventListener("change", (e) => {
-      const files = Array.from(e.target.files || []);
-      if (!files.length) return;
-      const startIdx = tracks.length;
-      files.forEach((file, offset) => {
-        const cleanName = file.name.replace(/\.[^/.]+$/, "") || "Imported Track";
-        const ext = (file.name.split(".").pop() || "AUDIO").toUpperCase();
-        tracks.push({
-          id: `file-${Date.now()}-${offset}`,
-          title: cleanName,
-          artist: "Local Device",
-          type: "file",
-          url: URL.createObjectURL(file),
-          format: `${ext} Audio`,
-          removable: true
-        });
-      });
-      e.target.value = "";
-      loadTrack(startIdx, true);
-      switchTab("player");
-      showToast(`Imported ${files.length} track${files.length > 1 ? "s" : ""}`);
+    // Handle local audio file imports.
+// Explicitly supports common MP3/WAV/etc. extensions instead of relying only
+// on the browser's generic audio/* MIME classification (important on iPhone/iPad).
+const audioFileInput = document.getElementById("audioFileInput");
+const SUPPORTED_AUDIO_EXTENSIONS = new Set([
+  "mp3", "wav", "wave", "m4a", "aac", "flac", "ogg", "oga", "opus"
+]);
+
+function triggerFileImport() {
+  if (!audioFileInput) return;
+  try {
+    audioFileInput.value = "";
+  } catch (_) {}
+  audioFileInput.click();
+}
+
+audioFileInput.addEventListener("change", (e) => {
+  const selected = Array.from(e.target.files || []);
+  if (!selected.length) return;
+
+  const validFiles = selected.filter((file) => {
+    const name = String(file.name || "");
+    const ext = name.includes(".")
+      ? name.split(".").pop().toLowerCase()
+      : "";
+    return SUPPORTED_AUDIO_EXTENSIONS.has(ext) ||
+      String(file.type || "").toLowerCase().startsWith("audio/");
+  });
+
+  if (!validFiles.length) {
+    showToast("Choose an MP3, WAV, M4A, AAC, FLAC, OGG or OPUS file.");
+    e.target.value = "";
+    return;
+  }
+
+  const startIdx = tracks.length;
+  const importBatchId = Date.now();
+
+  validFiles.forEach((file, offset) => {
+    const name = String(file.name || "").trim();
+    const cleanName = name.replace(/\.[^/.]+$/, "") || "Imported Track";
+    const ext = (name.split(".").pop() || "AUDIO").toUpperCase();
+    const blobUrl = URL.createObjectURL(file);
+
+    tracks.push({
+      id: `file-${importBatchId}-${offset}`,
+      title: cleanName,
+      artist: "Local Device",
+      type: "file",
+      url: blobUrl,
+      format: `${ext} Audio`,
+      removable: true,
+      fileType: file.type || "audio/*",
+      fileSize: file.size || 0
     });
+  });
+
+  e.target.value = "";
+
+  // Keep local blob playback independent of remote CORS requirements.
+  audioEl.removeAttribute("crossorigin");
+
+  loadTrack(startIdx, true);
+  switchTab("player");
+
+  const skipped = selected.length - validFiles.length;
+  showToast(
+    `Imported ${validFiles.length} track${validFiles.length > 1 ? "s" : ""}` +
+    (skipped ? ` • ${skipped} skipped` : "")
+  );
+});
 
     // Handle direct audio stream URL submission
     document.getElementById("streamForm").addEventListener("submit", (e) => {
@@ -3176,6 +3208,8 @@
           format: `${ext} Stream`,
           removable: true
         });
+
+        audioEl.setAttribute("crossorigin", "anonymous");
 
         input.value = "";
         loadTrack(tracks.length - 1, true);
