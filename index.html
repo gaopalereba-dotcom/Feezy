@@ -377,4 +377,648 @@
       border: 1px solid rgba(255, 255, 255, 0.24);
     }
     .eq-band {
-      display: flex;
+      display: flex;flex-direction: column;
+align-items: center;
+height: 100%;
+justify-content: space-between;
+gap: 4px;
+}
+.eq-band input[type="range"] {
+writing-mode: vertical-lr;
+direction: rtl;
+width: 6px;
+height: 74px;
+}
+.eq-band span { font-size: 10px; color: var(--text-soft); }
+/* Stored Library Panel */
+.lib-header {
+display: flex;
+justify-content: space-between;
+align-items: center;
+margin-bottom: 14px;
+}
+.lib-title { font-size: 18px; font-weight: 700; }
+.lib-stats { font-size: 12px; color: var(--text-soft); margin-top: 2px; }
+.track-list {
+display: flex;
+flex-direction: column;
+gap: 9px;
+flex: 1;
+max-height: 490px;
+overflow-y: auto;
+padding-right: 2px;
+}
+.track-item {
+display: flex;
+align-items: center;
+justify-content: space-between;
+gap: 10px;
+padding: 10px 12px;
+border-radius: 18px;
+background: rgba(255, 255, 255, 0.11);
+border: 1px solid rgba(255, 255, 255, 0.24);
+cursor: pointer;
+transition: background 0.18s ease, border-color 0.18s ease;
+}
+.track-item:hover { background: rgba(255, 255, 255, 0.2); }
+.track-item.active {
+background: rgba(123, 226, 255, 0.24);
+border-color: rgba(255, 255, 255, 0.72);
+}
+.track-item-left {
+display: flex;
+align-items: center;
+gap: 10px;
+min-width: 0;
+}
+.mini-art {
+width: 36px;
+height: 36px;
+border-radius: 10px;
+object-fit: cover;
+border: 1px solid rgba(255,255,255,0.4);
+flex-shrink: 0;
+}
+.track-info { min-width: 0; }
+.track-name {
+font-size: 14px;
+font-weight: 600;
+white-space: nowrap;
+overflow: hidden;
+text-overflow: ellipsis;
+}
+.track-meta { font-size: 11px; color: var(--text-soft); }
+.del-btn {
+padding: 5px 9px;
+font-size: 11px;
+background: rgba(255, 95, 130, 0.22);
+border-color: rgba(255, 170, 190, 0.45);
+}
+.hint {
+margin-top: 14px;
+font-size: 12px;
+color: var(--text-soft);
+line-height: 1.45;
+}
+
+
+
+
+
+
+
+
+Serene Liquid
++ HI-FI DSP
+
+• Import WAV/MP3
+✦ Synth Test
+
+No Track Loaded
+Import WAV/MP3 files or tap Synth Test
+
+
+READY
+0:00
+0:00
+
+⏮
+▶
+⏭
+🔁
+Volume85%
+Headroom CompON
+Dynamics Guard
+
+Stereo StageWIDE
+Spatial Air
+
+Stored Library
+0 tracks · IndexedDB
+
+Clear All
+Imported WAV, MP3, FLAC, and M4A files are stored locally in IndexedDB with luminous dynamic cover art so they persist across reloads.
+const EQ_FREQS =;
+const EQ_PRESETS = {
+'Flat Reference':,
+'Sub & Silk':     [5.5, 4.5, 2, 0, -1, 0, 1.5, 3, 4.5, 5],
+'Vocal Crystal':  [-2, -1, 0, 1.5, 3, 4, 3.5, 2.5, 1.5, 1],
+'Warm Tube':      [3.5, 3, 2, 1.5, 0.5, -0.5, -1, -1.5, -2, -2.5],
+'Acoustic Air':   [1.5, 1, 0.5, 0, 1, 1.5, 2.5, 3.5, 4.5, 5]
+};
+const DB_NAME = 'SereneHiFiLiquidDB';
+const STORE_NAME = 'tracks';
+const audioEl = document.getElementById('audioEl');
+const fileInput = document.getElementById('fileInput');
+const trackListEl = document.getElementById('trackList');
+const libStatsEl = document.getElementById('libStats');
+const trackTitleEl = document.getElementById('trackTitle');
+const trackArtistEl = document.getElementById('trackArtist');
+const trackFormatEl = document.getElementById('trackFormat');
+const seekBar = document.getElementById('seekBar');
+const curTimeEl = document.getElementById('curTime');
+const durTimeEl = document.getElementById('durTime');
+const playBtn = document.getElementById('playBtn');
+const prevBtn = document.getElementById('prevBtn');
+const nextBtn = document.getElementById('nextBtn');
+const loopBtn = document.getElementById('loopBtn');
+const volSlider = document.getElementById('volSlider');
+const volVal = document.getElementById('volVal');
+const compBtn = document.getElementById('compBtn');
+const compVal = document.getElementById('compVal');
+const wideBtn = document.getElementById('wideBtn');
+const wideVal = document.getElementById('wideVal');
+const presetsRow = document.getElementById('presetsRow');
+const eqGrid = document.getElementById('eqGrid');
+const demoBtn = document.getElementById('demoBtn');
+const clearBtn = document.getElementById('clearBtn');
+const ambientArt = document.getElementById('ambientArt');
+const stageArtGlow = document.getElementById('stageArtGlow');
+const coverThumb = document.getElementById('coverThumb');
+let db;
+let tracks = [];
+let currentIndex = -1;
+let currentUrl = null;
+let isLooping = false;
+let isScrubbing = false;
+let activePreset = 'Flat Reference';
+// Web Audio Hi-Fi DSP Graph
+let ctx, sourceNode, eqFilters = [], compressor, bypassGain, stereoSplitter, stereoMerger, sideGain, masterGain, analyser;
+let compEnabled = true;
+let wideEnabled = true;
+function initAudioGraph() {
+if (ctx) return;
+const AudioCtx = window.AudioContext || window.webkitAudioContext;
+ctx = new AudioCtx({ latencyHint: 'playback' });
+sourceNode = ctx.createMediaElementSource(audioEl);
+eqFilters = EQ_FREQS.map((freq, i) => {
+const filter = ctx.createBiquadFilter();
+filter.type = i === 0 ? 'lowshelf' : i === EQ_FREQS.length - 1 ? 'highshelf' : 'peaking';
+filter.frequency.value = freq;
+filter.Q.value = 1.25;
+filter.gain.value = 0;
+return filter;
+});
+// Subtle Mid-Side stereo air enhancer
+stereoSplitter = ctx.createChannelSplitter(2);
+stereoMerger = ctx.createChannelMerger(2);
+sideGain = ctx.createGain();
+sideGain.gain.value = 0.14;
+compressor = ctx.createDynamicsCompressor();
+compressor.threshold.value = -10;
+compressor.knee.value = 18;
+compressor.ratio.value = 3;
+compressor.attack.value = 0.005;
+compressor.release.value = 0.18;
+bypassGain = ctx.createGain();
+bypassGain.gain.value = 0;
+masterGain = ctx.createGain();
+masterGain.gain.value = parseFloat(volSlider.value);
+analyser = ctx.createAnalyser();
+analyser.fftSize = 2048;
+analyser.smoothingTimeConstant = 0.82;
+let prev = sourceNode;
+for (const f of eqFilters) {
+prev.connect(f);
+prev = f;
+}
+// Connect EQ output into stereo width + compressor
+prev.connect(stereoSplitter);
+stereoSplitter.connect(stereoMerger, 0, 0);
+stereoSplitter.connect(stereoMerger, 1, 1);
+// Cross-feed subtle inverted opposite channel for airy stage
+const invL = ctx.createGain();
+const invR = ctx.createGain();
+invL.gain.value = -0.14;
+invR.gain.value = -0.14;
+stereoSplitter.connect(invL, 1);
+stereoSplitter.connect(invR, 0);
+invL.connect(stereoMerger, 0, 0);
+invR.connect(stereoMerger, 0, 1);
+stereoMerger.connect(compressor);
+stereoMerger.connect(bypassGain);
+compressor.connect(masterGain);
+bypassGain.connect(masterGain);
+masterGain.connect(analyser);
+analyser.connect(ctx.destination);
+}
+function applyPreset(name) {
+activePreset = name;
+const gains = EQ_PRESETS[name] || EQ_PRESETS['Flat Reference'];
+const sliders = eqGrid.querySelectorAll('input[type="range"]');
+gains.forEach((gVal, i) => {
+if (sliders[i]) sliders[i].value = gVal;
+if (eqFilters[i] && ctx) {
+eqFilters[i].gain.setTargetAtTime(gVal, ctx.currentTime, 0.03);
+}
+});
+document.querySelectorAll('.preset-chip').forEach(btn => {
+btn.classList.toggle('active', btn.dataset.preset === name);
+});
+}
+function buildPresetsAndEQ() {
+Object.keys(EQ_PRESETS).forEach(name => {
+const btn = document.createElement('button');
+btn.type = 'button';
+btn.className = preset-chip ${name === activePreset ? 'active' : ''};
+btn.dataset.preset = name;
+btn.textContent = name;
+btn.addEventListener('click', () => {
+initAudioGraph();
+applyPreset(name);
+});
+presetsRow.appendChild(btn);
+});
+EQ_FREQS.forEach((freq, idx) => {
+const wrap = document.createElement('div');
+wrap.className = 'eq-band';
+const slider = document.createElement('input');
+slider.type = 'range';
+slider.min = -12;
+slider.max = 12;
+slider.step = 0.5;
+slider.value = 0;
+slider.addEventListener('input', () => {
+initAudioGraph();
+eqFilters[idx].gain.setTargetAtTime(parseFloat(slider.value), ctx.currentTime, 0.02);
+document.querySelectorAll('.preset-chip').forEach(b => b.classList.remove('active'));
+});
+const label = document.createElement('span');
+label.textContent = freq >= 1000 ? ${freq / 1000}k : ${freq};
+wrap.append(slider, label);
+eqGrid.appendChild(wrap);
+});
+}
+// Generate luminous liquid-glass cover art per track title
+function generateGlowingArtwork(seedText) {
+let hash = 0;
+for (let i = 0; i < seedText.length; i++) {
+hash = seedText.charCodeAt(i) + ((hash << 5) - hash);
+}
+const hue1 = Math.abs(hash % 360);
+const hue2 = (hue1 + 65) % 360;
+const hue3 = (hue1 + 145) % 360;
+const c = document.createElement('canvas');
+c.width = 320;
+c.height = 320;
+const cx = c.getContext('2d');
+const bg = cx.createLinearGradient(0, 0, 320, 320);
+bg.addColorStop(0, hsl(${hue1}, 85%, 52%));
+bg.addColorStop(0.5, hsl(${hue2}, 82%, 48%));
+bg.addColorStop(1, hsl(${hue3}, 88%, 42%));
+cx.fillStyle = bg;
+cx.fillRect(0, 0, 320, 320);
+// Luminous liquid orb highlights
+for (let i = 0; i < 4; i++) {
+const rx = 60 + ((Math.abs(hash >> (i * 3)) % 200));
+const ry = 60 + ((Math.abs(hash >> (i * 5)) % 200));
+const rad = cx.createRadialGradient(rx, ry, 8, rx, ry, 130);
+rad.addColorStop(0, 'rgba(255,255,255,0.75)');
+rad.addColorStop(0.5, hsla(${(hue2 + i * 40) % 360}, 95%, 70%, 0.45));
+rad.addColorStop(1, 'transparent');
+cx.fillStyle = rad;
+cx.beginPath();
+cx.arc(rx, ry, 130, 0, Math.PI * 2);
+cx.fill();
+}
+return {
+dataUrl: c.toDataURL('image/png'),
+glowA: hsl(${hue1}, 90%, 60%),
+glowB: hsl(${hue2}, 85%, 64%),
+glowC: hsl(${hue3}, 88%, 56%)
+};
+}
+function applyTrackGlow(art) {
+ambientArt.src = art.dataUrl;
+stageArtGlow.src = art.dataUrl;
+coverThumb.src = art.dataUrl;
+document.documentElement.style.setProperty('--glow-a', art.glowA);
+document.documentElement.style.setProperty('--glow-b', art.glowB);
+document.documentElement.style.setProperty('--glow-c', art.glowC);
+}
+// IndexedDB helpers
+function openDB() {
+return new Promise((resolve, reject) => {
+const req = indexedDB.open(DB_NAME, 1);
+req.onupgradeneeded = () => {
+const d = req.result;
+if (!d.objectStoreNames.contains(STORE_NAME)) {
+d.createObjectStore(STORE_NAME, { keyPath: 'id', autoIncrement: true });
+}
+};
+req.onsuccess = () => { db = req.result; resolve(db); };
+req.onerror = () => reject(req.error);
+});
+}
+function saveTrackBlob(file) {
+return new Promise((resolve, reject) => {
+const tx = db.transaction(STORE_NAME, 'readwrite');
+const store = tx.objectStore(STORE_NAME);
+const cleanName = file.name.replace(/.[^/.]+$/, '');
+const ext = (file.name.split('.').pop() || 'AUDIO').toUpperCase();
+const art = generateGlowingArtwork(cleanName);
+const record = {
+name: cleanName,
+type: file.type || 'audio/wav',
+ext,
+size: file.size,
+blob: file,
+art,
+addedAt: Date.now()
+};
+const req = store.add(record);
+req.onsuccess = () => resolve({ ...record, id: req.result });
+req.onerror = () => reject(req.error);
+});
+}
+function getAllTracks() {
+return new Promise((resolve, reject) => {
+const tx = db.transaction(STORE_NAME, 'readonly');
+const req = tx.objectStore(STORE_NAME).getAll();
+req.onsuccess = () => resolve(req.result || []);
+req.onerror = () => reject(req.error);
+});
+}
+function deleteTrackById(id) {
+return new Promise((resolve, reject) => {
+const tx = db.transaction(STORE_NAME, 'readwrite');
+const req = tx.objectStore(STORE_NAME).delete(id);
+req.onsuccess = () => resolve();
+req.onerror = () => reject(req.error);
+});
+}
+function clearTracksStore() {
+return new Promise((resolve, reject) => {
+const tx = db.transaction(STORE_NAME, 'readwrite');
+const req = tx.objectStore(STORE_NAME).clear();
+req.onsuccess = () => resolve();
+req.onerror = () => reject(req.error);
+});
+}
+function formatTime(sec) {
+if (!Number.isFinite(sec) || sec < 0) return '0:00';
+const m = Math.floor(sec / 60);
+const s = Math.floor(sec % 60);
+return ${m}:${String(s).padStart(2, '0')};
+}
+function formatSize(bytes) {
+if (!bytes) return '';
+return ${(bytes / (1024 * 1024)).toFixed(1)} MB;
+}
+function escapeHtml(s) {
+return s.replace(/[&<>"']/g, m => ({ '&':'&','<':'<','>':'>','"':'"',"'":''' }[m]));
+}
+function renderLibrary() {
+trackListEl.innerHTML = '';
+const totalBytes = tracks.reduce((acc, t) => acc + (t.size || 0), 0);
+libStatsEl.textContent = ${tracks.length} track${tracks.length === 1 ? '' : 's'} · ${formatSize(totalBytes) || 'IndexedDB'};
+if (!tracks.length) {
+trackListEl.innerHTML = <div class="track-item" style="cursor:default;"><div class="track-info"><div class="track-name">No saved audio yet</div><div class="track-meta">Click "+ Import WAV/MP3" to store files locally</div></div></div>;
+return;
+}
+tracks.forEach((t, idx) => {
+const art = t.art || generateGlowingArtwork(t.name);
+const item = document.createElement('div');
+item.className = track-item ${idx === currentIndex ? 'active' : ''};
+item.innerHTML = <div class="track-item-left"> <img class="mini-art" src="${art.dataUrl}" alt="" /> <div class="track-info"> <div class="track-name">${escapeHtml(t.name)}</div> <div class="track-meta">${t.ext || 'WAV'} · ${formatSize(t.size)}</div> </div> </div> <button type="button" class="del-btn" data-del="${t.id}">✕</button>;
+item.addEventListener('click', (e) => {
+if (e.target.dataset.del) return;
+loadAndPlay(idx);
+});
+item.querySelector('[data-del]').addEventListener('click', async (e) => {
+e.stopPropagation();
+await deleteTrackById(t.id);
+tracks = await getAllTracks();
+if (idx === currentIndex) {
+audioEl.pause();
+currentIndex = -1;
+trackTitleEl.textContent = 'No Track Loaded';
+} else if (idx < currentIndex) {
+currentIndex--;
+}
+renderLibrary();
+});
+trackListEl.appendChild(item);
+});
+}
+async function loadAndPlay(idx) {
+if (idx < 0 || idx >= tracks.length) return;
+initAudioGraph();
+if (ctx.state === 'suspended') await ctx.resume();
+currentIndex = idx;
+const track = tracks[idx];
+if (currentUrl) URL.revokeObjectURL(currentUrl);
+currentUrl = URL.createObjectURL(track.blob);
+const art = track.art || generateGlowingArtwork(track.name);
+applyTrackGlow(art);
+audioEl.src = currentUrl;
+trackTitleEl.textContent = track.name;
+trackArtistEl.textContent = 'Local Hi-Fi Storage';
+trackFormatEl.textContent = track.ext || 'AUDIO';
+renderLibrary();
+updateMediaSession(track, art);
+try {
+await audioEl.play();
+playBtn.textContent = '❚❚';
+} catch (err) {
+console.warn(err);
+}
+}
+function updateMediaSession(track, art) {
+if (!('mediaSession' in navigator)) return;
+navigator.mediaSession.metadata = new MediaMetadata({
+title: track.name,
+artist: 'Serene Liquid Hi-Fi',
+album: track.ext || 'Local Library',
+artwork: [{ src: art.dataUrl, sizes: '320x320', type: 'image/png' }]
+});
+navigator.mediaSession.setActionHandler('play', () => { initAudioGraph(); audioEl.play(); });
+navigator.mediaSession.setActionHandler('pause', () => audioEl.pause());
+navigator.mediaSession.setActionHandler('previoustrack', () => prevTrack());
+navigator.mediaSession.setActionHandler('nexttrack', () => nextTrack());
+}
+function prevTrack() {
+if (!tracks.length) return;
+loadAndPlay((currentIndex - 1 + tracks.length) % tracks.length);
+}
+function nextTrack() {
+if (!tracks.length) return;
+loadAndPlay((currentIndex + 1) % tracks.length);
+}
+// Generate a 16-bit PCM WAV chord test track
+async function createSynthWavBlob() {
+const sampleRate = 44100;
+const duration = 6;
+const numSamples = sampleRate * duration;
+const buffer = new ArrayBuffer(44 + numSamples * 2);
+const view = new DataView(buffer);
+const writeStr = (off, str) => { for (let i = 0; i < str.length; i++) view.setUint8(off + i, str.charCodeAt(i)); };
+writeStr(0, 'RIFF');
+view.setUint32(4, 36 + numSamples * 2, true);
+writeStr(8, 'WAVE');
+writeStr(12, 'fmt ');
+view.setUint32(16, 16, true);
+view.setUint16(20, 1, true);
+view.setUint16(22, 1, true);
+view.setUint32(24, sampleRate, true);
+view.setUint32(28, sampleRate * 2, true);
+view.setUint16(32, 2, true);
+view.setUint16(34, 16, true);
+writeStr(36, 'data');
+view.setUint32(40, numSamples * 2, true);
+const freqs = [220, 277.18, 329.63, 415.30, 493.88];
+for (let i = 0; i < numSamples; i++) {
+const t = i / sampleRate;
+const env = Math.min(1, t / 0.4) * Math.min(1, (duration - t) / 0.8);
+let sample = 0;
+freqs.forEach((f, k) => { sample += Math.sin(2 * Math.PI * f * t + k * 0.4) * 0.14; });
+const pcm = Math.max(-1, Math.min(1, sample * env));
+view.setInt16(44 + i * 2, pcm * 0x7fff, true);
+}
+return new File([buffer], 'Serene-Chord-Test.wav', { type: 'audio/wav' });
+}
+fileInput.addEventListener('change', async (e) => {
+const files = Array.from(e.target.files || []);
+if (!files.length) return;
+for (const f of files) await saveTrackBlob(f);
+tracks = await getAllTracks();
+renderLibrary();
+if (currentIndex === -1 && tracks.length) loadAndPlay(0);
+fileInput.value = '';
+});
+demoBtn.addEventListener('click', async () => {
+const file = await createSynthWavBlob();
+await saveTrackBlob(file);
+tracks = await getAllTracks();
+renderLibrary();
+loadAndPlay(tracks.length - 1);
+});
+clearBtn.addEventListener('click', async () => {
+audioEl.pause();
+currentIndex = -1;
+await clearTracksStore();
+tracks = [];
+renderLibrary();
+trackTitleEl.textContent = 'No Track Loaded';
+});
+playBtn.addEventListener('click', async () => {
+if (!audioEl.src && tracks.length) return loadAndPlay(0);
+if (!audioEl.src) return;
+initAudioGraph();
+if (ctx.state === 'suspended') await ctx.resume();
+if (audioEl.paused) {
+await audioEl.play();
+playBtn.textContent = '❚❚';
+} else {
+audioEl.pause();
+playBtn.textContent = '▶';
+}
+});
+prevBtn.addEventListener('click', prevTrack);
+nextBtn.addEventListener('click', nextTrack);
+loopBtn.addEventListener('click', () => {
+isLooping = !isLooping;
+audioEl.loop = isLooping;
+loopBtn.classList.toggle('active', isLooping);
+});
+volSlider.addEventListener('input', () => {
+const v = parseFloat(volSlider.value);
+volVal.textContent = ${Math.round(v * 100)}%;
+if (masterGain && ctx) masterGain.gain.setTargetAtTime(v, ctx.currentTime, 0.02);
+else audioEl.volume = Math.min(1, v);
+});
+compBtn.addEventListener('click', () => {
+initAudioGraph();
+compEnabled = !compEnabled;
+compBtn.classList.toggle('active', compEnabled);
+compVal.textContent = compEnabled ? 'ON' : 'OFF';
+compressor.disconnect();
+bypassGain.disconnect();
+if (compEnabled) {
+stereoMerger.connect(compressor);
+compressor.connect(masterGain);
+} else {
+stereoMerger.connect(bypassGain);
+bypassGain.connect(masterGain);
+}
+});
+wideBtn.addEventListener('click', () => {
+initAudioGraph();
+wideEnabled = !wideEnabled;
+wideBtn.classList.toggle('active', wideEnabled);
+wideVal.textContent = wideEnabled ? 'WIDE' : 'PURE';
+// Re-route EQ directly vs through stereo stage
+const lastEQ = eqFilters[eqFilters.length - 1];
+lastEQ.disconnect();
+if (wideEnabled) {
+lastEQ.connect(stereoSplitter);
+} else {
+lastEQ.connect(compEnabled ? compressor : bypassGain);
+}
+});
+audioEl.addEventListener('timeupdate', () => {
+if (isScrubbing || !audioEl.duration) return;
+seekBar.value = Math.round((audioEl.currentTime / audioEl.duration) * 1000);
+curTimeEl.textContent = formatTime(audioEl.currentTime);
+durTimeEl.textContent = formatTime(audioEl.duration);
+});
+seekBar.addEventListener('input', () => { isScrubbing = true; });
+seekBar.addEventListener('change', () => {
+if (audioEl.duration) {
+audioEl.currentTime = (seekBar.value / 1000) * audioEl.duration;
+}
+isScrubbing = false;
+});
+audioEl.addEventListener('ended', () => {
+playBtn.textContent = '▶';
+if (!isLooping) nextTrack();
+});
+// Live Spectrum + Waveform Scope
+const canvas = document.getElementById('scope');
+const g = canvas.getContext('2d');
+const freqData = new Uint8Array(256);
+const timeData = new Uint8Array(256);
+function drawScope() {
+requestAnimationFrame(drawScope);
+const w = canvas.width;
+const h = canvas.height;
+g.clearRect(0, 0, w, h);
+if (analyser) {
+analyser.getByteFrequencyData(freqData);
+analyser.getByteTimeDomainData(timeData);
+}
+const bars = 64;
+const barW = w / bars;
+for (let i = 0; i < bars; i++) {
+const v = analyser ? freqData[i * 2] / 255 : 0.08 + 0.04 * Math.sin(Date.now() * 0.003 + i);
+const bh = Math.max(8, v * h * 0.72);
+const grad = g.createLinearGradient(0, h - bh, 0, h);
+grad.addColorStop(0, 'rgba(255,255,255,0.95)');
+grad.addColorStop(0.5, 'rgba(123,226,255,0.75)');
+grad.addColorStop(1, 'rgba(180,155,255,0.32)');
+g.fillStyle = grad;
+g.beginPath();
+g.roundRect(i * barW + 3, h - bh - 12, Math.max(4, barW - 6), bh, 8);
+g.fill();
+}
+g.beginPath();
+g.lineWidth = 3;
+g.strokeStyle = 'rgba(255,255,255,0.88)';
+for (let i = 0; i < timeData.length; i++) {
+const x = (i / (timeData.length - 1)) * w;
+const y = analyser ? (timeData[i] / 255) * h * 0.65 + h * 0.15 : h * 0.5 + Math.sin(Date.now() * 0.004 + i * 0.12) * 14;
+if (i === 0) g.moveTo(x, y); else g.lineTo(x, y);
+}
+g.stroke();
+}
+(async function boot() {
+buildPresetsAndEQ();
+applyTrackGlow(generateGlowingArtwork('Serene Liquid Hi-Fi'));
+drawScope();
+await openDB();
+tracks = await getAllTracks();
+renderLibrary();
+})();
+
+
+ 
